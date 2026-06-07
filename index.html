@@ -1,0 +1,5308 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kiberxavfsizlik Asoslari - Testlar</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            min-height: 100vh; color: #e0e0e0; padding: 20px;
+        }
+        .container { max-width: 900px; margin: 0 auto; }
+        .header {
+            text-align: center; padding: 30px 20px;
+            background: rgba(255,255,255,0.05); border-radius: 20px;
+            margin-bottom: 30px; backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        .header h1 { font-size: 2.2em; color: #00d4ff; margin-bottom: 10px; }
+        .header p { color: #8892b0; font-size: 1.1em; }
+        .search-box {
+            position: sticky; top: 20px; z-index: 100;
+            background: rgba(255,255,255,0.1); padding: 20px;
+            border-radius: 15px; margin-bottom: 30px;
+            backdrop-filter: blur(15px);
+            border: 1px solid rgba(255,255,255,0.15);
+            box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+        }
+        .search-box input {
+            width: 100%; padding: 15px 20px; font-size: 1.1em;
+            border: 2px solid rgba(0,212,255,0.3); border-radius: 12px;
+            background: rgba(0,0,0,0.3); color: #fff; outline: none;
+        }
+        .search-box input:focus { border-color: #00d4ff; }
+        .search-box input::placeholder { color: #8892b0; }
+        .stats {
+            display: flex; justify-content: space-around; margin-top: 15px;
+            flex-wrap: wrap; gap: 10px;
+        }
+        .stat-item {
+            background: rgba(0,212,255,0.1); padding: 8px 16px;
+            border-radius: 20px; font-size: 0.9em; color: #00d4ff;
+            border: 1px solid rgba(0,212,255,0.2);
+        }
+        .question-card {
+            background: rgba(255,255,255,0.05); border-radius: 15px;
+            padding: 25px; margin-bottom: 20px; backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,0.1);
+            transition: all 0.3s ease; animation: fadeIn 0.5s ease-out;
+        }
+        .question-card:hover {
+            transform: translateY(-3px); border-color: rgba(0,212,255,0.3);
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+        }
+        .question-card.hidden { display: none !important; }
+        .question-number {
+            display: inline-block;
+            background: linear-gradient(135deg, #00d4ff, #0099cc);
+            color: #fff; padding: 5px 15px; border-radius: 20px;
+            font-weight: bold; font-size: 0.9em; margin-bottom: 15px;
+        }
+        .question-text {
+            font-size: 1.15em; color: #ccd6f6; margin-bottom: 20px;
+            line-height: 1.6; font-weight: 500;
+        }
+        .options { display: flex; flex-direction: column; gap: 12px; }
+        .option {
+            padding: 15px 20px; border-radius: 10px;
+            background: rgba(255,255,255,0.03);
+            border: 1px solid rgba(255,255,255,0.08); cursor: pointer;
+            transition: all 0.3s ease; display: flex;
+            align-items: center; gap: 12px; font-size: 1em; color: #a8b2d1;
+        }
+        .option:hover {
+            background: rgba(255,255,255,0.08);
+            border-color: rgba(0,212,255,0.3); transform: translateX(5px);
+        }
+        .option-letter {
+            display: inline-flex; align-items: center; justify-content: center;
+            width: 32px; height: 32px; background: rgba(255,255,255,0.1);
+            border-radius: 50%; font-weight: bold; color: #00d4ff;
+            font-size: 0.9em; flex-shrink: 0;
+        }
+        .option.correct {
+            background: linear-gradient(135deg, rgba(0,255,136,0.15), rgba(0,200,100,0.1));
+            border: 2px solid #00ff88; color: #00ff88; font-weight: 600;
+        }
+        .option.correct .option-letter { background: #00ff88; color: #1a1a2e; }
+        .correct-badge {
+            margin-left: auto; background: #00ff88; color: #1a1a2e;
+            padding: 4px 12px; border-radius: 15px; font-size: 0.75em;
+            font-weight: bold; display: none;
+        }
+        .option.correct .correct-badge { display: inline-block; }
+        .toggle-btn {
+            position: fixed; bottom: 30px; right: 30px;
+            background: linear-gradient(135deg, #00d4ff, #0099cc);
+            color: #fff; border: none; padding: 15px 25px;
+            border-radius: 50px; font-size: 1em; cursor: pointer;
+            box-shadow: 0 5px 25px rgba(0,212,255,0.4);
+            z-index: 1000; font-weight: 600;
+        }
+        .no-results {
+            text-align: center; padding: 50px; font-size: 1.2em;
+            color: #8892b0; display: none;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .difficulty {
+            display: inline-block; padding: 3px 10px; border-radius: 10px;
+            font-size: 0.75em; margin-left: 10px; font-weight: 600;
+        }
+        .difficulty-1 { background: rgba(0,255,136,0.2); color: #00ff88; }
+        .difficulty-2 { background: rgba(255,200,0,0.2); color: #ffc800; }
+        .difficulty-3 { background: rgba(255,50,50,0.2); color: #ff5050; }
+        @media (max-width: 600px) {
+            .header h1 { font-size: 1.5em; }
+            .question-card { padding: 15px; }
+            .option { padding: 12px 15px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🔐 Kiberxavfsizlik Asoslari</h1>
+            <p>200 ta test savollari va javoblari</p>
+        </div>
+        <div class="search-box">
+            <input type="text" id="searchInput" placeholder="🔍 Savol yoki javob matnini qidiring..." autocomplete="off">
+            <div class="stats">
+                <div class="stat-item">Jami: <span id="totalCount">200</span> ta</div>
+                <div class="stat-item">Ko'rsatilmoqda: <span id="showCount">200</span> ta</div>
+            </div>
+        </div>
+        <div id="questionsContainer">
+
+<div class="question-card" data-search="konfidensiallikni ta'minlash bu - ? ruxsatsiz o'qishdan himoyalash. ruxsatsiz yozishdan himoyalash. ruxsatsiz bajarishdan himoyalash. ruxsat etilgan amallarni bajarish.">
+    <div class="question-number">Savol 1 <span class="difficulty difficulty-1">Oson</span></div>
+    <div class="question-text">Konfidensiallikni ta'minlash bu - ?</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>ruxsatsiz o'qishdan himoyalash.</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+<div class="option ">
+    <span class="option-letter">B</span>
+    <span>ruxsatsiz yozishdan himoyalash.</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">C</span>
+    <span>ruxsatsiz bajarishdan himoyalash.</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">D</span>
+    <span>ruxsat etilgan amallarni bajarish.</span>
+    
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="foydalanuvchanlikni ta'minlash bu - ? ruxsatsiz bajarishdan himoyalash. ruxsatsiz yozishdan himoyalash. ruxsatsiz o'qishdan himoyalash. ruxsat etilgan amallarni bajarish.">
+    <div class="question-number">Savol 2 <span class="difficulty difficulty-1">Oson</span></div>
+    <div class="question-text">Foydalanuvchanlikni ta'minlash bu - ?</div>
+    <div class="options">
+
+<div class="option ">
+    <span class="option-letter">A</span>
+    <span>ruxsatsiz bajarishdan himoyalash.</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">B</span>
+    <span>ruxsatsiz yozishdan himoyalash.</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">C</span>
+    <span>ruxsatsiz o'qishdan himoyalash.</span>
+    
+</div>
+
+<div class="option correct">
+    <span class="option-letter">D</span>
+    <span>ruxsat etilgan amallarni bajarish.</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="yaxlitlikni ta'minlash bu - ? ruxsatsiz yozishdan himoyalash. ruxsatsiz o'qishdan himoyalash. ruxsatsiz bajarishdan himoyalash. ruxsat etilgan amallarni bajarish.">
+    <div class="question-number">Savol 3 <span class="difficulty difficulty-1">Oson</span></div>
+    <div class="question-text">Yaxlitlikni ta'minlash bu - ?</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>ruxsatsiz yozishdan himoyalash.</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+<div class="option ">
+    <span class="option-letter">B</span>
+    <span>ruxsatsiz o'qishdan himoyalash.</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">C</span>
+    <span>ruxsatsiz bajarishdan himoyalash.</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">D</span>
+    <span>ruxsat etilgan amallarni bajarish.</span>
+    
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="jumlani to'ldiring. hujumchi kabi fikrlash ... kerak. bo'lishi mumkin bo'lgan xavfni oldini olish uchun kafolatlangan amallarni ta'minlash uchun ma'lumot, axborot va tizimdan foydalanish uchun ma'lumotni aniq va ishonchli ekanligini bilish uchun">
+    <div class="question-number">Savol 4 <span class="difficulty difficulty-1">Oson</span></div>
+    <div class="question-text">Jumlani to'ldiring. Hujumchi kabi fikrlash ... kerak.</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>bo'lishi mumkin bo'lgan xavfni oldini olish uchun</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+<div class="option ">
+    <span class="option-letter">B</span>
+    <span>kafolatlangan amallarni ta'minlash uchun</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">C</span>
+    <span>ma'lumot, axborot va tizimdan foydalanish uchun</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">D</span>
+    <span>ma'lumotni aniq va ishonchli ekanligini bilish uchun</span>
+    
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="jumlani to'ldiring. tizimli fikrlash ... uchun kerak. kafolatlangan amallarni ta'minlash bo'lishi mumkin bo'lgan xavfni oldini olish ma'lumot, axborot va tizimdan foydalanish ma'lumotni aniq va ishonchli ekanligini bilish">
+    <div class="question-number">Savol 5 <span class="difficulty difficulty-1">Oson</span></div>
+    <div class="question-text">Jumlani to'ldiring. Tizimli fikrlash ... uchun kerak.</div>
+    <div class="options">
+
+<div class="option ">
+    <span class="option-letter">A</span>
+    <span>kafolatlangan amallarni ta'minlash</span>
+    
+</div>
+
+<div class="option correct">
+    <span class="option-letter">B</span>
+    <span>bo'lishi mumkin bo'lgan xavfni oldini olish</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+<div class="option ">
+    <span class="option-letter">C</span>
+    <span>ma'lumot, axborot va tizimdan foydalanish</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">D</span>
+    <span>ma'lumotni aniq va ishonchli ekanligini bilish</span>
+    
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="axborot xavfsizligida risk bu? manbaga zarar keltiradigan ichki yoki tashqi zaiflik ta'sirida tahdid qilish ehtimoli. u yoki bu faoliyat jarayonida nimaga erishishni xoxlashimiz. tashkilot uchun qadrli bo'lgan ixtiyoriy narsa. tizim yoki tashkilotga zarar yetkazishi mumkin bo'lgan istalmagan hodisa.">
+    <div class="question-number">Savol 6 <span class="difficulty difficulty-1">Oson</span></div>
+    <div class="question-text">Axborot xavfsizligida risk bu?</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>Manbaga zarar keltiradigan ichki yoki tashqi zaiflik ta'sirida tahdid qilish ehtimoli.</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+<div class="option ">
+    <span class="option-letter">B</span>
+    <span>U yoki bu faoliyat jarayonida nimaga erishishni xoxlashimiz.</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">C</span>
+    <span>Tashkilot uchun qadrli bo'lgan ixtiyoriy narsa.</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">D</span>
+    <span>Tizim yoki tashkilotga zarar yetkazishi mumkin bo'lgan istalmagan hodisa.</span>
+    
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="axborot xavfsizligida tahdid bu? aktivga zarar yetkazishi mumkin bo'lgan istalmagan hodisa. u yoki bu faoliyat jarayonida nimaga erishishni xohlashimiz. tashkilot uchun qadrli bo'lgan ixtiyoriy narsa.">
+    <div class="question-number">Savol 7 <span class="difficulty difficulty-1">Oson</span></div>
+    <div class="question-text">Axborot xavfsizligida tahdid bu?</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>Aktivga zarar yetkazishi mumkin bo'lgan istalmagan hodisa.</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+<div class="option ">
+    <span class="option-letter">B</span>
+    <span>U yoki bu faoliyat jarayonida nimaga erishishni xohlashimiz.</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">C</span>
+    <span>Tashkilot uchun qadrli bo'lgan ixtiyoriy narsa.</span>
+    
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="axborot xavfsizligida aktiv bu? tashkilot yoki foydalanuvchi uchun qadrli bo'lgan ixtiyoriy narsa. tizim yoki tashkilotga zarar yetkazishi mumkin bo'lgan istalmagan hodisa. u yoki bu faoliyat jarayonida nimaga erishishni xohlashimiz.">
+    <div class="question-number">Savol 8 <span class="difficulty difficulty-1">Oson</span></div>
+    <div class="question-text">Axborot xavfsizligida aktiv bu?</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>Tashkilot yoki foydalanuvchi uchun qadrli bo'lgan ixtiyoriy narsa.</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+<div class="option ">
+    <span class="option-letter">B</span>
+    <span>Tizim yoki tashkilotga zarar yetkazishi mumkin bo'lgan istalmagan hodisa.</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">C</span>
+    <span>U yoki bu faoliyat jarayonida nimaga erishishni xohlashimiz.</span>
+    
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="axborot xavfsizligida zaiflik bu? tahdidga sabab bo'luvchi tashkilot aktivi yoki boshqaruv tizimidagi nuqson. tashkilot uchun qadrli bo'lgan ixtiyoriy narsa. tizim yoki tashkilotga zarar yetkazishi mumkin bo'lgan istalmagan hodisa.">
+    <div class="question-number">Savol 9 <span class="difficulty difficulty-1">Oson</span></div>
+    <div class="question-text">Axborot xavfsizligida zaiflik bu?</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>Tahdidga sabab bo'luvchi tashkilot aktivi yoki boshqaruv tizimidagi nuqson.</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+<div class="option ">
+    <span class="option-letter">B</span>
+    <span>Tashkilot uchun qadrli bo'lgan ixtiyoriy narsa.</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">C</span>
+    <span>Tizim yoki tashkilotga zarar yetkazishi mumkin bo'lgan istalmagan hodisa.</span>
+    
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="axborot xavfsizligida boshqarish vositasi bu? natijasi zaiflik yoki tahdidga ta'sir qiluvchi riskni o'zgartiradigan harakatlar. bir yoki bir nechta tahdidga sabab bo'luvchi tashkilot aktivi yoki boshqaruv tizimidagi kamchilik. tashkilot uchun qadrli bo'lgan ixtiyoriy narsa. tizim yoki tashkilotga zarar yetkazishi mumkin bo'lgan istalmagan hodisa.">
+    <div class="question-number">Savol 10 <span class="difficulty difficulty-1">Oson</span></div>
+    <div class="question-text">Axborot xavfsizligida boshqarish vositasi bu?</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>Natijasi zaiflik yoki tahdidga ta'sir qiluvchi riskni o'zgartiradigan harakatlar.</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+<div class="option ">
+    <span class="option-letter">B</span>
+    <span>Bir yoki bir nechta tahdidga sabab bo'luvchi tashkilot aktivi yoki boshqaruv tizimidagi kamchilik.</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">C</span>
+    <span>Tashkilot uchun qadrli bo'lgan ixtiyoriy narsa.</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">D</span>
+    <span>Tizim yoki tashkilotga zarar yetkazishi mumkin bo'lgan istalmagan hodisa.</span>
+    
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="har qanday vaziyatda biror bir hodisani yuzaga kelish ehtimoli qo'shilsa .... risk paydo bo'ladi. hujum paydo bo'ladi. tahdid paydo bo'ladi. aktiv paydo bo'ladi.">
+    <div class="question-number">Savol 11 <span class="difficulty difficulty-1">Oson</span></div>
+    <div class="question-text">Har qanday vaziyatda biror bir hodisani yuzaga kelish ehtimoli qo'shilsa ....</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>risk paydo bo'ladi.</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+<div class="option ">
+    <span class="option-letter">B</span>
+    <span>hujum paydo bo'ladi.</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">C</span>
+    <span>tahdid paydo bo'ladi.</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">D</span>
+    <span>aktiv paydo bo'ladi.</span>
+    
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="jumlani to'ldiring. denial of service (dos) hujumi axborotni .... xususiyatini buzushga qaratilgan. foydalanuvchanlik butunlik konfidensiallik ishonchlilik">
+    <div class="question-number">Savol 12 <span class="difficulty difficulty-1">Oson</span></div>
+    <div class="question-text">Jumlani to'ldiring. Denial of service (DOS) hujumi axborotni .... xususiyatini buzushga qaratilgan.</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>foydalanuvchanlik</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+<div class="option ">
+    <span class="option-letter">B</span>
+    <span>butunlik</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">C</span>
+    <span>konfidensiallik</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">D</span>
+    <span>ishonchlilik</span>
+    
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="jumlani to'ldiring. ... sohasi tashkil etuvchilar xavfsizligi, aloqa xavfsizligi va dasturiy ta'minotlar xavfsizligidan iborat. tizim xavfsizligi ma'lumotlar xavfsizligi inson xavfsizligi tashkilot xavfsizligi">
+    <div class="question-number">Savol 13 <span class="difficulty difficulty-1">Oson</span></div>
+    <div class="question-text">Jumlani to'ldiring. ... sohasi tashkil etuvchilar xavfsizligi, aloqa xavfsizligi va dasturiy ta'minotlar xavfsizligidan iborat.</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>Tizim xavfsizligi</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+<div class="option ">
+    <span class="option-letter">B</span>
+    <span>Ma'lumotlar xavfsizligi</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">C</span>
+    <span>Inson xavfsizligi</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">D</span>
+    <span>Tashkilot xavfsizligi</span>
+    
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="kriptologiya so'ziga berilgan to'g'ri tavsifni toping? maxfiy shifrlarni yaratish va buzish fani va sanati. maxfiy shifrlarni yaratish fani va sanati. maxfiy shifrlarni buzish fani va sanati. axborotni himoyalash fani va sanati.">
+    <div class="question-number">Savol 14 <span class="difficulty difficulty-1">Oson</span></div>
+    <div class="question-text">Kriptologiya so'ziga berilgan to'g'ri tavsifni toping?</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>Maxfiy shifrlarni yaratish va buzish fani va sanati.</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+<div class="option ">
+    <span class="option-letter">B</span>
+    <span>Maxfiy shifrlarni yaratish fani va sanati.</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">C</span>
+    <span>Maxfiy shifrlarni buzish fani va sanati.</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">D</span>
+    <span>Axborotni himoyalash fani va sanati.</span>
+    
+</div>
+
+</div></div>
+
+<div class="question-card" data-search=".... kriptotizimni shifrlash va deshifrlash uchun sozlashda foydalaniladi. kriptografik kalit ochiq matn alifbo algoritm">
+    <div class="question-number">Savol 15 <span class="difficulty difficulty-1">Oson</span></div>
+    <div class="question-text">.... kriptotizimni shifrlash va deshifrlash uchun sozlashda foydalaniladi.</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>Kriptografik kalit</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+<div class="option ">
+    <span class="option-letter">B</span>
+    <span>Ochiq matn</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">C</span>
+    <span>Alifbo</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">D</span>
+    <span>Algoritm</span>
+    
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="kriptografiya so'ziga berilgan to'g'ri tavsifni toping? maxfiy shifrlarni yaratish fani va sanati. maxfiy shifrlarni yaratish va buzish fani va sanati. maxfiy shifrlarni buzish fani va sanati. axborotni himoyalash fani va sanati.">
+    <div class="question-number">Savol 16 <span class="difficulty difficulty-1">Oson</span></div>
+    <div class="question-text">Kriptografiya so'ziga berilgan to'g'ri tavsifni toping?</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>Maxfiy shifrlarni yaratish fani va sanati.</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+<div class="option ">
+    <span class="option-letter">B</span>
+    <span>Maxfiy shifrlarni yaratish va buzish fani va sanati.</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">C</span>
+    <span>Maxfiy shifrlarni buzish fani va sanati.</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">D</span>
+    <span>Axborotni himoyalash fani va sanati.</span>
+    
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="kriptotahlil so'ziga berilgan to'g'ri tavsifni toping? maxfiy shifrlarni buzish fani va sanati. maxfiy shifrlarni yaratish fani va sanati. maxfiy shifrlarni yaratish va buzish fani va sanati. axborotni himoyalash fani va sanati.">
+    <div class="question-number">Savol 17 <span class="difficulty difficulty-1">Oson</span></div>
+    <div class="question-text">Kriptotahlil so'ziga berilgan to'g'ri tavsifni toping?</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>Maxfiy shifrlarni buzish fani va sanati.</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+<div class="option ">
+    <span class="option-letter">B</span>
+    <span>Maxfiy shifrlarni yaratish fani va sanati.</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">C</span>
+    <span>Maxfiy shifrlarni yaratish va buzish fani va sanati.</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">D</span>
+    <span>Axborotni himoyalash fani va sanati.</span>
+    
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="..... axborotni ifodalash uchun foydalaniladigan chekli sondagi belgilar to'plami. alifbo ochiq matn shifrmatn kodlash">
+    <div class="question-number">Savol 18 <span class="difficulty difficulty-1">Oson</span></div>
+    <div class="question-text">..... axborotni ifodalash uchun foydalaniladigan chekli sondagi belgilar to'plami.</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>Alifbo</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+<div class="option ">
+    <span class="option-letter">B</span>
+    <span>Ochiq matn</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">C</span>
+    <span>Shifrmatn</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">D</span>
+    <span>Kodlash</span>
+    
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="ma'lumot shifrlansa, natijasi .... bo'ladi. shifrmatn ochiq matn nomalum kod">
+    <div class="question-number">Savol 19 <span class="difficulty difficulty-1">Oson</span></div>
+    <div class="question-text">Ma'lumot shifrlansa, natijasi .... bo'ladi.</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>shifrmatn</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+<div class="option ">
+    <span class="option-letter">B</span>
+    <span>ochiq matn</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">C</span>
+    <span>nomalum</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">D</span>
+    <span>kod</span>
+    
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="deshifrlash uchun kalit va ..... kerak bo'ladi. shifrmatn ochiq matn kodlash alifbo">
+    <div class="question-number">Savol 20 <span class="difficulty difficulty-1">Oson</span></div>
+    <div class="question-text">Deshifrlash uchun kalit va ..... kerak bo'ladi.</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>shifrmatn</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+<div class="option ">
+    <span class="option-letter">B</span>
+    <span>ochiq matn</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">C</span>
+    <span>kodlash</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">D</span>
+    <span>alifbo</span>
+    
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="ma'lumotni shifrlash va deshifrlashda yagona kalitdan foydalanuvchi tizim bu - simmetrik kriptotizim. ochiq kalitli kriptotizim. asimetrik kriptotizim. xesh funksiyalar.">
+    <div class="question-number">Savol 21 <span class="difficulty difficulty-1">Oson</span></div>
+    <div class="question-text">Ma'lumotni shifrlash va deshifrlashda yagona kalitdan foydalanuvchi tizim bu -</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>simmetrik kriptotizim.</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+<div class="option ">
+    <span class="option-letter">B</span>
+    <span>ochiq kalitli kriptotizim.</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">C</span>
+    <span>asimetrik kriptotizim.</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">D</span>
+    <span>xesh funksiyalar.</span>
+    
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="ikki kalitli kriptotizim bu - ochiq kalitli kriptotizim. simmetrik kriptotizim. xesh funksiyalar. mac tizimlari.">
+    <div class="question-number">Savol 22 <span class="difficulty difficulty-1">Oson</span></div>
+    <div class="question-text">Ikki kalitli kriptotizim bu -</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>ochiq kalitli kriptotizim.</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+<div class="option ">
+    <span class="option-letter">B</span>
+    <span>simmetrik kriptotizim.</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">C</span>
+    <span>xesh funksiyalar.</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">D</span>
+    <span>MAC tizimlari.</span>
+    
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="axborotni mavjudligini yashirish bilan shug'ullanuvchi fan sohasi bu - steganografiya. kriptografiya. kodlash. kriptotahlil.">
+    <div class="question-number">Savol 23 <span class="difficulty difficulty-1">Oson</span></div>
+    <div class="question-text">Axborotni mavjudligini yashirish bilan shug'ullanuvchi fan sohasi bu -</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>steganografiya.</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+<div class="option ">
+    <span class="option-letter">B</span>
+    <span>kriptografiya.</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">C</span>
+    <span>kodlash.</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">D</span>
+    <span>kriptotahlil.</span>
+    
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="axborotni foydalanuvchiga qulay tarzda taqdim etish uchun ..... amalga oshiriladi. kodlash shifrlash yashirish deshifrlash">
+    <div class="question-number">Savol 24 <span class="difficulty difficulty-1">Oson</span></div>
+    <div class="question-text">Axborotni foydalanuvchiga qulay tarzda taqdim etish uchun ..... amalga oshiriladi.</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>kodlash</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+<div class="option ">
+    <span class="option-letter">B</span>
+    <span>shifrlash</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">C</span>
+    <span>yashirish</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">D</span>
+    <span>deshifrlash</span>
+    
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="jumlani to'ldiring. ma'lumotni konfidensialligini ta'minlash uchun ..... zarur. shifrlash kodlash dekodlash deshifrlash">
+    <div class="question-number">Savol 25 <span class="difficulty difficulty-1">Oson</span></div>
+    <div class="question-text">Jumlani to'ldiring. Ma'lumotni konfidensialligini ta'minlash uchun ..... zarur.</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>shifrlash</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+<div class="option ">
+    <span class="option-letter">B</span>
+    <span>kodlash</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">C</span>
+    <span>dekodlash</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">D</span>
+    <span>deshifrlash</span>
+    
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="ma'lumotni mavjudligini yashirishda ..... steganografik algoritmdan foydalaniladi. kriptografik algoritmdan foydalaniladi. kodlash algoritmidan foydalaniladi. kriptotahlil algoritmidan foydalaniladi.">
+    <div class="question-number">Savol 26 <span class="difficulty difficulty-1">Oson</span></div>
+    <div class="question-text">Ma'lumotni mavjudligini yashirishda .....</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>steganografik algoritmdan foydalaniladi.</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+<div class="option ">
+    <span class="option-letter">B</span>
+    <span>kriptografik algoritmdan foydalaniladi.</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">C</span>
+    <span>kodlash algoritmidan foydalaniladi.</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">D</span>
+    <span>kriptotahlil algoritmidan foydalaniladi.</span>
+    
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="xesh funksiyalar - .... funksiya. kalitsiz kriptografik bir kalitli kriptografik ikki kalitli kriptografik ko'p kalitli kriptografik">
+    <div class="question-number">Savol 27 <span class="difficulty difficulty-1">Oson</span></div>
+    <div class="question-text">Xesh funksiyalar - .... funksiya.</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>kalitsiz kriptografik</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+<div class="option ">
+    <span class="option-letter">B</span>
+    <span>bir kalitli kriptografik</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">C</span>
+    <span>ikki kalitli kriptografik</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">D</span>
+    <span>ko'p kalitli kriptografik</span>
+    
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="jumlani to'ldiring. ma'lumotni uzatishda kriptografik himoya ..... konfidensiallik va butunlikni ta'minlaydi. konfidensiallik va foydalanuvchanlikni ta'minlaydi. foydalanuvchanlik va butunlikni ta'minlaydi.">
+    <div class="question-number">Savol 28 <span class="difficulty difficulty-1">Oson</span></div>
+    <div class="question-text">Jumlani to'ldiring. Ma'lumotni uzatishda kriptografik himoya .....</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>konfidensiallik va butunlikni ta'minlaydi.</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+<div class="option ">
+    <span class="option-letter">B</span>
+    <span>konfidensiallik va foydalanuvchanlikni ta'minlaydi.</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">C</span>
+    <span>foydalanuvchanlik va butunlikni ta'minlaydi.</span>
+    
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="jumlani to'ldiring. ... kompyuter davriga tegishli shifrlarga misol bo'la oladi. des, aes shifri sezar shifri kodlar kitobi enigma shifri">
+    <div class="question-number">Savol 29 <span class="difficulty difficulty-1">Oson</span></div>
+    <div class="question-text">Jumlani to'ldiring. ... kompyuter davriga tegishli shifrlarga misol bo'la oladi.</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>DES, AES shifri</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+<div class="option ">
+    <span class="option-letter">B</span>
+    <span>Sezar shifri</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">C</span>
+    <span>Kodlar kitobi</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">D</span>
+    <span>Enigma shifri</span>
+    
+</div>
+
+</div></div>
+
+<div class="question-card" data-search=".... kriptografik shifrlash algoritmlari blokli va oqimli turlarga ajratiladi. simmetrik ochiq kalitli asimmetrik klassik davr">
+    <div class="question-number">Savol 30 <span class="difficulty difficulty-1">Oson</span></div>
+    <div class="question-text">.... kriptografik shifrlash algoritmlari blokli va oqimli turlarga ajratiladi.</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>Simmetrik</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+<div class="option ">
+    <span class="option-letter">B</span>
+    <span>Ochiq kalitli</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">C</span>
+    <span>Asimmetrik</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">D</span>
+    <span>Klassik davr</span>
+    
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="jumlani to'ldiring. .... shifrlar tasodifiy ketma-ketliklarni generatsiyalashga asoslanadi. oqimli blokli ochiq kalitli asimetrik">
+    <div class="question-number">Savol 31 <span class="difficulty difficulty-2">O'rta</span></div>
+    <div class="question-text">Jumlani to'ldiring. .... shifrlar tasodifiy ketma-ketliklarni generatsiyalashga asoslanadi.</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>Oqimli</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+<div class="option ">
+    <span class="option-letter">B</span>
+    <span>Blokli</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">C</span>
+    <span>Ochiq kalitli</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">D</span>
+    <span>Asimetrik</span>
+    
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="ochiq matn qismlarini takroriy shifrlovchi algoritmlar bu - blokli shifrlar oqimli shifrlash ochiq kalitli shifrlar asimmetrik shifrlar">
+    <div class="question-number">Savol 32 <span class="difficulty difficulty-2">O'rta</span></div>
+    <div class="question-text">Ochiq matn qismlarini takroriy shifrlovchi algoritmlar bu -</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>blokli shifrlar</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+<div class="option ">
+    <span class="option-letter">B</span>
+    <span>oqimli shifrlash</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">C</span>
+    <span>ochiq kalitli shifrlar</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">D</span>
+    <span>asimmetrik shifrlar</span>
+    
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="a5/1 shifri bu - oqimli shifr. blokli shifr. ochiq kalitli shifr. asimmetrik shifr">
+    <div class="question-number">Savol 33 <span class="difficulty difficulty-2">O'rta</span></div>
+    <div class="question-text">A5/1 shifri bu -</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>oqimli shifr.</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+<div class="option ">
+    <span class="option-letter">B</span>
+    <span>blokli shifr.</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">C</span>
+    <span>ochiq kalitli shifr.</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">D</span>
+    <span>asimmetrik shifr</span>
+    
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="quyidagi muammolardan qaysi biri simmetrik kriptotizimlarga xos. kalitni taqsimlash zaruriyati. shifrlash jarayonining ko'p vaqt olishi. kalitlarni esda saqlash murakkabligi. foydalanuvchilar tomonidan maqbul ko'rilmasligi.">
+    <div class="question-number">Savol 34 <span class="difficulty difficulty-2">O'rta</span></div>
+    <div class="question-text">Quyidagi muammolardan qaysi biri simmetrik kriptotizimlarga xos.</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>Kalitni taqsimlash zaruriyati.</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+<div class="option ">
+    <span class="option-letter">B</span>
+    <span>Shifrlash jarayonining ko'p vaqt olishi.</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">C</span>
+    <span>Kalitlarni esda saqlash murakkabligi.</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">D</span>
+    <span>Foydalanuvchilar tomonidan maqbul ko'rilmasligi.</span>
+    
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="quyidagi atamalardan qaysi biri faqat simmetrik blokli shifrlarga xos? blok uzunligi. kalit uzunligi. ochiq kalit. kodlash jadvali.">
+    <div class="question-number">Savol 35 <span class="difficulty difficulty-2">O'rta</span></div>
+    <div class="question-text">Quyidagi atamalardan qaysi biri faqat simmetrik blokli shifrlarga xos?</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>Blok uzunligi.</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+<div class="option ">
+    <span class="option-letter">B</span>
+    <span>Kalit uzunligi.</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">C</span>
+    <span>Ochiq kalit.</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">D</span>
+    <span>Kodlash jadvali.</span>
+    
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="jumlani to'ldiring. sezar shifri .... akslantirishga asoslangan. o'rniga qo'yish o'rin almashtirish ochiq kalitli kombinatsion">
+    <div class="question-number">Savol 36 <span class="difficulty difficulty-2">O'rta</span></div>
+    <div class="question-text">Jumlani to'ldiring. Sezar shifri .... akslantirishga asoslangan.</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>o'rniga qo'yish</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+<div class="option ">
+    <span class="option-letter">B</span>
+    <span>o'rin almashtirish</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">C</span>
+    <span>ochiq kalitli</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">D</span>
+    <span>kombinatsion</span>
+    
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="kriptotizimning to'liq xavfsiz bo'lishi kerxgofs prinsipiga ko'ra qaysi kattalikning nomalum bo'lishiga asoslanadi? kalit. algoritm. shifrmatn. protokol.">
+    <div class="question-number">Savol 37 <span class="difficulty difficulty-2">O'rta</span></div>
+    <div class="question-text">Kriptotizimning to'liq xavfsiz bo'lishi Kerxgofs prinsipiga ko'ra qaysi kattalikning nomalum bo'lishiga asoslanadi?</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>Kalit.</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+<div class="option ">
+    <span class="option-letter">B</span>
+    <span>Algoritm.</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">C</span>
+    <span>Shifrmatn.</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">D</span>
+    <span>Protokol.</span>
+    
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="shifrlash va deshifrlashda turli kalitlardan foydalanuvchi shifrlar bu - ochiq kalitli shifrlar. simmetrik shifrlar. bir kalitli shifrlar xesh funksiyalar.">
+    <div class="question-number">Savol 38 <span class="difficulty difficulty-2">O'rta</span></div>
+    <div class="question-text">Shifrlash va deshifrlashda turli kalitlardan foydalanuvchi shifrlar bu -</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>ochiq kalitli shifrlar.</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+<div class="option ">
+    <span class="option-letter">B</span>
+    <span>simmetrik shifrlar.</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">C</span>
+    <span>bir kalitli shifrlar</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">D</span>
+    <span>xesh funksiyalar.</span>
+    
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="hujumchi kabi fikrlash bu, kafolatlangan amallarni ta'minlash uchun ijtimoiy va texnik cheklovlarni o'zaro ta'sirini hisobga oladigan fikrlash jarayoni. tizim ma'lumoti va axborotiga faqat vakolatga ega sub'ektlar foydalanishi mumkinligini ta'minlovchi qoidalar. bo'lishi mumkin bo'lgan xavfni oldini olish uchun qonuniy foydalanuvchini hujumchi kabi fikrlash jarayoni. ma'lumot, axborot va tizimdan foydalanishning mumkinligi.">
+    <div class="question-number">Savol 39 <span class="difficulty difficulty-2">O'rta</span></div>
+    <div class="question-text">Hujumchi kabi fikrlash bu,</div>
+    <div class="options">
+
+<div class="option ">
+    <span class="option-letter">A</span>
+    <span>Kafolatlangan amallarni ta'minlash uchun ijtimoiy va texnik cheklovlarni o'zaro ta'sirini hisobga oladigan fikrlash jarayoni.</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">B</span>
+    <span>Tizim ma'lumoti va axborotiga faqat vakolatga ega sub'ektlar foydalanishi mumkinligini ta'minlovchi qoidalar.</span>
+    
+</div>
+
+<div class="option correct">
+    <span class="option-letter">C</span>
+    <span>Bo'lishi mumkin bo'lgan xavfni oldini olish uchun qonuniy foydalanuvchini hujumchi kabi fikrlash jarayoni.</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+<div class="option ">
+    <span class="option-letter">D</span>
+    <span>Ma'lumot, axborot va tizimdan foydalanishning mumkinligi.</span>
+    
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="axborotni qaysi xususiyatlari simmetrik shifrlar yordamida ta'minlanadi. konfidensiallik va butunlik. konfidensiallik. butunlik va foydalanuvchanlik. foydalanuvchanlik va konfidensiallik.">
+    <div class="question-number">Savol 40 <span class="difficulty difficulty-2">O'rta</span></div>
+    <div class="question-text">Axborotni qaysi xususiyatlari simmetrik shifrlar yordamida ta'minlanadi.</div>
+    <div class="options">
+
+<div class="option ">
+    <span class="option-letter">A</span>
+    <span>Konfidensiallik va butunlik.</span>
+    
+</div>
+
+<div class="option correct">
+    <span class="option-letter">B</span>
+    <span>Konfidensiallik.</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+<div class="option ">
+    <span class="option-letter">C</span>
+    <span>Butunlik va foydalanuvchanlik.</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">D</span>
+    <span>Foydalanuvchanlik va konfidensiallik.</span>
+    
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="axborotni qaysi xususiyatlari ochiq kalitli shifrlar yordamida ta'minlanadi. konfidensiallik. konfidensiallik, butunlik va foydalanuvchanlik. butunlik va foydalanuvchanlik. foydalanuvchanlik va konfidensiallik.">
+    <div class="question-number">Savol 41 <span class="difficulty difficulty-2">O'rta</span></div>
+    <div class="question-text">Axborotni qaysi xususiyatlari ochiq kalitli shifrlar yordamida ta'minlanadi.</div>
+    <div class="options">
+
+<div class="option ">
+    <span class="option-letter">A</span>
+    <span>Konfidensiallik.</span>
+    
+</div>
+
+<div class="option correct">
+    <span class="option-letter">B</span>
+    <span>Konfidensiallik, butunlik va foydalanuvchanlik.</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+<div class="option ">
+    <span class="option-letter">C</span>
+    <span>Butunlik va foydalanuvchanlik.</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">D</span>
+    <span>Foydalanuvchanlik va konfidensiallik.</span>
+    
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="quyidagilardan qaysi biri rad etishdan himoyani ta'minlaydi. elektron raqamli imzo tizimi. mac tizimlari. simmetrik shifrlash tizimlari. xesh funksiyalar.">
+    <div class="question-number">Savol 42 <span class="difficulty difficulty-2">O'rta</span></div>
+    <div class="question-text">Quyidagilardan qaysi biri rad etishdan himoyani ta'minlaydi.</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>Elektron raqamli imzo tizimi.</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+<div class="option ">
+    <span class="option-letter">B</span>
+    <span>MAC tizimlari.</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">C</span>
+    <span>Simmetrik shifrlash tizimlari.</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">D</span>
+    <span>Xesh funksiyalar.</span>
+    
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="qaysi ochiq kalitli algoritm katta sonni faktorlash muammosiga asoslanadi? rsa algoritmi. el-gamal algoritmi. des. tea.">
+    <div class="question-number">Savol 43 <span class="difficulty difficulty-2">O'rta</span></div>
+    <div class="question-text">Qaysi ochiq kalitli algoritm katta sonni faktorlash muammosiga asoslanadi?</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>RSA algoritmi.</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+<div class="option ">
+    <span class="option-letter">B</span>
+    <span>El-Gamal algoritmi.</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">C</span>
+    <span>DES.</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">D</span>
+    <span>TEA.</span>
+    
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="rad etishdan himoyalashda ochiq kalitli kriptotizimlarning qaysi xususiyati muhim hisoblanadi. ikkita kalitdan foydalanilgani. matematik muammoga asoslanilgani. ochiq kalitni saqlash zaruriyati mavjud emasligi.">
+    <div class="question-number">Savol 44 <span class="difficulty difficulty-2">O'rta</span></div>
+    <div class="question-text">Rad etishdan himoyalashda ochiq kalitli kriptotizimlarning qaysi xususiyati muhim hisoblanadi.</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>Ikkita kalitdan foydalanilgani.</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+<div class="option ">
+    <span class="option-letter">B</span>
+    <span>Matematik muammoga asoslanilgani.</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">C</span>
+    <span>Ochiq kalitni saqlash zaruriyati mavjud emasligi.</span>
+    
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="quyidagi talablardan qaysi biri xesh funksiyaga tegishli emas. bir tomonlama funksiya bo'lmasligi kerak. amalga oshirishdagi yuqori tezkorlik. turli kirishlar turli chiqishlarni akslantirishi. kolliziyaga bardoshli bo'lishi.">
+    <div class="question-number">Savol 45 <span class="difficulty difficulty-2">O'rta</span></div>
+    <div class="question-text">Quyidagi talablardan qaysi biri xesh funksiyaga tegishli emas.</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>Bir tomonlama funksiya bo'lmasligi kerak.</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+<div class="option ">
+    <span class="option-letter">B</span>
+    <span>Amalga oshirishdagi yuqori tezkorlik.</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">C</span>
+    <span>Turli kirishlar turli chiqishlarni akslantirishi.</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">D</span>
+    <span>Kolliziyaga bardoshli bo'lishi.</span>
+    
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="quyidagi xususiyatlardan qaysi biri elektron raqamli imzo tomonidan ta'minlanadi? axborot butunligini va rad etishdan himoyalash. axborot konfidensialligini va rad etishdan himoyalash. axborot konfidensialligi. axborot butunligi.">
+    <div class="question-number">Savol 46 <span class="difficulty difficulty-2">O'rta</span></div>
+    <div class="question-text">Quyidagi xususiyatlardan qaysi biri elektron raqamli imzo tomonidan ta'minlanadi?</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>Axborot butunligini va rad etishdan himoyalash.</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+<div class="option ">
+    <span class="option-letter">B</span>
+    <span>Axborot konfidensialligini va rad etishdan himoyalash.</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">C</span>
+    <span>Axborot konfidensialligi.</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">D</span>
+    <span>Axborot butunligi.</span>
+    
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="faqat ma'lumotni butunligini ta'minlovchi kriptotizimlarni ko'rsating. mac (xabarlarni autentifikatsiya kodlari) tizimlari. elektron raqamli imzo tizimlari. ochiq kalitli kriptografik tizimlar. barcha javoblar to'g'ri.">
+    <div class="question-number">Savol 47 <span class="difficulty difficulty-2">O'rta</span></div>
+    <div class="question-text">Faqat ma'lumotni butunligini ta'minlovchi kriptotizimlarni ko'rsating.</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>MAC (Xabarlarni autentifikatsiya kodlari) tizimlari.</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+<div class="option ">
+    <span class="option-letter">B</span>
+    <span>Elektron raqamli imzo tizimlari.</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">C</span>
+    <span>Ochiq kalitli kriptografik tizimlar.</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">D</span>
+    <span>Barcha javoblar to'g'ri.</span>
+    
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="foydalanuvchini tizimga tanitish jarayoni bu? identifikatsiya. autentifikatsiya. avtorizatsiya. ro'yxatga olish.">
+    <div class="question-number">Savol 48 <span class="difficulty difficulty-2">O'rta</span></div>
+    <div class="question-text">Foydalanuvchini tizimga tanitish jarayoni bu?</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>Identifikatsiya.</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+<div class="option ">
+    <span class="option-letter">B</span>
+    <span>Autentifikatsiya.</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">C</span>
+    <span>Avtorizatsiya.</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">D</span>
+    <span>Ro'yxatga olish.</span>
+    
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="foydalanuvchini haqiqiyligini tekshirish jarayoni bu? autentifikatsiya. identifikatsiya. avtorizatsiya. ro'yxatga olish.">
+    <div class="question-number">Savol 49 <span class="difficulty difficulty-2">O'rta</span></div>
+    <div class="question-text">Foydalanuvchini haqiqiyligini tekshirish jarayoni bu?</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>Autentifikatsiya.</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+<div class="option ">
+    <span class="option-letter">B</span>
+    <span>Identifikatsiya.</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">C</span>
+    <span>Avtorizatsiya.</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">D</span>
+    <span>Ro'yxatga olish.</span>
+    
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="tizim tomonidan foydalanuvchilarga imtiyozlar berish jarayoni bu? avtorizatsiya. autentifikatsiya. identifikatsiya. ro'yxatga olish.">
+    <div class="question-number">Savol 50 <span class="difficulty difficulty-2">O'rta</span></div>
+    <div class="question-text">Tizim tomonidan foydalanuvchilarga imtiyozlar berish jarayoni bu?</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>Avtorizatsiya.</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+<div class="option ">
+    <span class="option-letter">B</span>
+    <span>Autentifikatsiya.</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">C</span>
+    <span>Identifikatsiya.</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">D</span>
+    <span>Ro'yxatga olish.</span>
+    
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="parolga asoslangan autentifikatsiya usulining asosiy kamchiligini ko'rsating? esda saqlash zaruriyati. birga olib yurish zaririyati. almashtirib bo'lmaslik. qalbakilashtirish mumkinligi.">
+    <div class="question-number">Savol 51 <span class="difficulty difficulty-2">O'rta</span></div>
+    <div class="question-text">Parolga asoslangan autentifikatsiya usulining asosiy kamchiligini ko'rsating?</div>
+    <div class="options">
+
+<div class="option ">
+    <span class="option-letter">A</span>
+    <span>Esda saqlash zaruriyati.</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">B</span>
+    <span>Birga olib yurish zaririyati.</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">C</span>
+    <span>Almashtirib bo'lmaslik.</span>
+    
+</div>
+
+<div class="option correct">
+    <span class="option-letter">D</span>
+    <span>Qalbakilashtirish mumkinligi.</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="biror narsani bilishga asoslangan autentifikatsiya deyilganda quyidagilardan qaysilar tushuniladi. pin, parol. token, mashinaning kaliti. yuz tasviri, barmoq izi. biometrik parametrlar.">
+    <div class="question-number">Savol 52 <span class="difficulty difficulty-2">O'rta</span></div>
+    <div class="question-text">Biror narsani bilishga asoslangan autentifikatsiya deyilganda quyidagilardan qaysilar tushuniladi.</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>PIN, Parol.</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+<div class="option ">
+    <span class="option-letter">B</span>
+    <span>Token, mashinaning kaliti.</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">C</span>
+    <span>Yuz tasviri, barmoq izi.</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">D</span>
+    <span>Biometrik parametrlar.</span>
+    
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="tokenga asoslangan autentifikatsiya usulining asosiy kamchiligini ayting? doimo xavfsiz saqlab olib yurish zaruriyati. doimo esada saqlash zaruriyati. qalbakilashtirish muammosi mavjudligi. almashtirib bo'lmaslik.">
+    <div class="question-number">Savol 53 <span class="difficulty difficulty-2">O'rta</span></div>
+    <div class="question-text">Tokenga asoslangan autentifikatsiya usulining asosiy kamchiligini ayting?</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>Doimo xavfsiz saqlab olib yurish zaruriyati.</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+<div class="option ">
+    <span class="option-letter">B</span>
+    <span>Doimo esada saqlash zaruriyati.</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">C</span>
+    <span>Qalbakilashtirish muammosi mavjudligi.</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">D</span>
+    <span>Almashtirib bo'lmaslik.</span>
+    
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="esda saqlashni va olib yurishni talab etmaydigan autentifikatsiya usuli bu - biometrik autentifikatsiya. parolga asoslangan autentifikatsiya. tokenga asoslangan autentifikatsiya. ko'p faktorli autentifikatsiya.">
+    <div class="question-number">Savol 54 <span class="difficulty difficulty-2">O'rta</span></div>
+    <div class="question-text">Esda saqlashni va olib yurishni talab etmaydigan autentifikatsiya usuli bu -</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>biometrik autentifikatsiya.</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+<div class="option ">
+    <span class="option-letter">B</span>
+    <span>parolga asoslangan autentifikatsiya.</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">C</span>
+    <span>tokenga asoslangan autentifikatsiya.</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">D</span>
+    <span>ko'p faktorli autentifikatsiya.</span>
+    
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="qaysi biometrik parametr eng yuqori universallik xususiyatiga ega? yuz tasviri. ko'z qorachig'i. barmoq izi. qo'l shakli.">
+    <div class="question-number">Savol 55 <span class="difficulty difficulty-2">O'rta</span></div>
+    <div class="question-text">Qaysi biometrik parametr eng yuqori universallik xususiyatiga ega?</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>Yuz tasviri.</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+<div class="option ">
+    <span class="option-letter">B</span>
+    <span>Ko'z qorachig'i.</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">C</span>
+    <span>Barmoq izi.</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">D</span>
+    <span>Qo'l shakli.</span>
+    
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="qaysi biometrik parametr eng yuqori takrorlanmaslik xususiyatiga ega? ko'z qorachig'i. yuz tasviri. barmoq izi. qo'l shakli.">
+    <div class="question-number">Savol 56 <span class="difficulty difficulty-2">O'rta</span></div>
+    <div class="question-text">Qaysi biometrik parametr eng yuqori takrorlanmaslik xususiyatiga ega?</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>Ko'z qorachig'i.</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+<div class="option ">
+    <span class="option-letter">B</span>
+    <span>Yuz tasviri.</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">C</span>
+    <span>Barmoq izi.</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">D</span>
+    <span>Qo'l shakli.</span>
+    
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="quyidagilardan qaysi biri har ikkala tomonning haqiqiyligini tekshirish jarayonini ifodalaydi? ikki tomonlama autentifikatsiya. ikki faktorli autentifikatsiya. ko'p faktorli autentifikatsiya. biometrik autentifikatsiya.">
+    <div class="question-number">Savol 57 <span class="difficulty difficulty-2">O'rta</span></div>
+    <div class="question-text">Quyidagilardan qaysi biri har ikkala tomonning haqiqiyligini tekshirish jarayonini ifodalaydi?</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>Ikki tomonlama autentifikatsiya.</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+<div class="option ">
+    <span class="option-letter">B</span>
+    <span>Ikki faktorli autentifikatsiya.</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">C</span>
+    <span>Ko'p faktorli autentifikatsiya.</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">D</span>
+    <span>Biometrik autentifikatsiya.</span>
+    
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="parolga asoslangan autentifikatsiya usuliga qaratilgan hujumlarni ko'rsating? parollar lug'atidan foydalanish asosida hujum, yelka orqali qarash hujumi, zararli dasturlardan foydanish asosida hujum. fizik o'g'irlash hujumi, yelka orqali qarash hujumi, zararli dasturlardan foydanish asosida hujum. parollar lug'atidan foydalanish asosida hujum, yelka orqali qarash hujumi, qalbakilashtirish hujumi. parollar lug'atidan foydalanish asosida hujum, bazadagi parametrni almashtirish hujumi, zararli dasturlardan foydanish asosida hujum.">
+    <div class="question-number">Savol 58 <span class="difficulty difficulty-2">O'rta</span></div>
+    <div class="question-text">Parolga asoslangan autentifikatsiya usuliga qaratilgan hujumlarni ko'rsating?</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>Parollar lug'atidan foydalanish asosida hujum, yelka orqali qarash hujumi, zararli dasturlardan foydanish asosida hujum.</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+<div class="option ">
+    <span class="option-letter">B</span>
+    <span>Fizik o'g'irlash hujumi, yelka orqali qarash hujumi, zararli dasturlardan foydanish asosida hujum.</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">C</span>
+    <span>Parollar lug'atidan foydalanish asosida hujum, yelka orqali qarash hujumi, qalbakilashtirish hujumi.</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">D</span>
+    <span>Parollar lug'atidan foydalanish asosida hujum, bazadagi parametrni almashtirish hujumi, zararli dasturlardan foydanish asosida hujum.</span>
+    
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="tokenga asoslangan autentifikatsiya usuliga qaratilgan hujumlarni ko'rsating? fizik o'g'irlash, mobil qurilmalarda zararli dasturlardan foydalanishga asoslangan hujumlar parollar lug'atidan foydalanish asosida hujum, yelka orqali qarash hujumi, zararli dasturlardan foydanish asosida hujum fizik o'g'irlash, yelka orqali qarash hujumi, zararli dasturlardan foydalanishga asoslangan hujumlar parollar lug'atidan foydalanish asosida hujum, bazadagi parametrni almashtirish hujumi, zararli dasturlardan foydalanish asosida hujum">
+    <div class="question-number">Savol 59 <span class="difficulty difficulty-2">O'rta</span></div>
+    <div class="question-text">Tokenga asoslangan autentifikatsiya usuliga qaratilgan hujumlarni ko'rsating?</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>Fizik o'g'irlash, mobil qurilmalarda zararli dasturlardan foydalanishga asoslangan hujumlar</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+<div class="option ">
+    <span class="option-letter">B</span>
+    <span>Parollar lug'atidan foydalanish asosida hujum, yelka orqali qarash hujumi, zararli dasturlardan foydanish asosida hujum</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">C</span>
+    <span>Fizik o'g'irlash, yelka orqali qarash hujumi, zararli dasturlardan foydalanishga asoslangan hujumlar</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">D</span>
+    <span>Parollar lug'atidan foydalanish asosida hujum, bazadagi parametrni almashtirish hujumi, zararli dasturlardan foydalanish asosida hujum</span>
+    
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="foydalanuvchi parollari bazada qanday ko'rinishda saqlanadi? xeshlangan ko'rinishda. shifrlangan ko'rinishda. ochiq holatda. bazada saqlanmaydi.">
+    <div class="question-number">Savol 60 <span class="difficulty difficulty-2">O'rta</span></div>
+    <div class="question-text">Foydalanuvchi parollari bazada qanday ko'rinishda saqlanadi?</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>Xeshlangan ko'rinishda.</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+<div class="option ">
+    <span class="option-letter">B</span>
+    <span>Shifrlangan ko'rinishda.</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">C</span>
+    <span>Ochiq holatda.</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">D</span>
+    <span>Bazada saqlanmaydi.</span>
+    
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="haqiqiy shifrlanmagan ma'lumot bu. shifrmatn ochiq matn deshifrlash kalit">
+    <div class="question-number">Savol 61 <span class="difficulty difficulty-2">O'rta</span></div>
+    <div class="question-text">Haqiqiy shifrlanmagan ma'lumot bu.</div>
+    <div class="options">
+
+<div class="option ">
+    <span class="option-letter">A</span>
+    <span>shifrmatn</span>
+    
+</div>
+
+<div class="option correct">
+    <span class="option-letter">B</span>
+    <span>ochiq matn</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+<div class="option ">
+    <span class="option-letter">C</span>
+    <span>deshifrlash</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">D</span>
+    <span>kalit</span>
+    
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="parolni  salt  (tuz) kattaligidan foydalanib xeshlashdan (h(password, salt)) asosiy maqsad nima? buzg'unchiga ortiqcha hisoblashni talab etuvchi murakkablikni yaratish. buzg'unchi topa olmasligi uchun yangi nomalum kiritish. xesh qiymatni tasodifiylik darajasini oshirish. xesh qiymatni qaytmaslik talabini oshirish.">
+    <div class="question-number">Savol 62 <span class="difficulty difficulty-2">O'rta</span></div>
+    <div class="question-text">Parolni "salt" (tuz) kattaligidan foydalanib xeshlashdan (h(password, salt)) asosiy maqsad nima?</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>Buzg'unchiga ortiqcha hisoblashni talab etuvchi murakkablikni yaratish.</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+<div class="option ">
+    <span class="option-letter">B</span>
+    <span>Buzg'unchi topa olmasligi uchun yangi nomalum kiritish.</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">C</span>
+    <span>Xesh qiymatni tasodifiylik darajasini oshirish.</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">D</span>
+    <span>Xesh qiymatni qaytmaslik talabini oshirish.</span>
+    
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="quyidagilardan qaysi biri tabiy tahdidga misol bo'ladi? yong'in, suv toshishi, harorat ortishi. yong'in, o'g'irlik, qisqa tutashuvlar. suv toshishi, namlikni ortib ketishi, bosqinchilik. bosqinchilik, terrorizm, o'g'irlik.">
+    <div class="question-number">Savol 63 <span class="difficulty difficulty-2">O'rta</span></div>
+    <div class="question-text">Quyidagilardan qaysi biri tabiy tahdidga misol bo'ladi?</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>Yong'in, suv toshishi, harorat ortishi.</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+<div class="option ">
+    <span class="option-letter">B</span>
+    <span>Yong'in, o'g'irlik, qisqa tutashuvlar.</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">C</span>
+    <span>Suv toshishi, namlikni ortib ketishi, bosqinchilik.</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">D</span>
+    <span>Bosqinchilik, terrorizm, o'g'irlik.</span>
+    
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="qaysi nazorat usuli axborotni fizik himoyalashda inson faktorini mujassamlashtirgan? ma'muriy nazoratlash. fizik nazoratlash. texnik nazoratlash. apparat nazoratlash.">
+    <div class="question-number">Savol 64 <span class="difficulty difficulty-2">O'rta</span></div>
+    <div class="question-text">Qaysi nazorat usuli axborotni fizik himoyalashda inson faktorini mujassamlashtirgan?</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>Ma'muriy nazoratlash.</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+<div class="option ">
+    <span class="option-letter">B</span>
+    <span>Fizik nazoratlash.</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">C</span>
+    <span>Texnik nazoratlash.</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">D</span>
+    <span>Apparat nazoratlash.</span>
+    
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="faqat ob'ektning egasi tomonidan foydalanishga mos bo'lgan mantiqiy foydalanish usulini ko'rsating? diskretsion foydalanishni boshqarish. mandatli foydalanishni boshqarish. rolga asoslangan foydalanishni boshqarish. attributga asoslangan foydalanishni boshqarish.">
+    <div class="question-number">Savol 65 <span class="difficulty difficulty-2">O'rta</span></div>
+    <div class="question-text">Faqat ob'ektning egasi tomonidan foydalanishga mos bo'lgan mantiqiy foydalanish usulini ko'rsating?</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>Diskretsion foydalanishni boshqarish.</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+<div class="option ">
+    <span class="option-letter">B</span>
+    <span>Mandatli foydalanishni boshqarish.</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">C</span>
+    <span>Rolga asoslangan foydalanishni boshqarish.</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">D</span>
+    <span>Attributga asoslangan foydalanishni boshqarish.</span>
+    
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="qaysi usul ob'ektlar va sub'ektlarni klassifikatsiyalashga asoslangan? mandatli foydalanishni boshqarish. diskretsion foydalanishni boshqarish. rolga asoslangan foydalanishni boshqarish. attributga asoslangan foydalanishni boshqarish.">
+    <div class="question-number">Savol 66 <span class="difficulty difficulty-2">O'rta</span></div>
+    <div class="question-text">Qaysi usul ob'ektlar va sub'ektlarni klassifikatsiyalashga asoslangan?</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>Mandatli foydalanishni boshqarish.</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+<div class="option ">
+    <span class="option-letter">B</span>
+    <span>Diskretsion foydalanishni boshqarish.</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">C</span>
+    <span>Rolga asoslangan foydalanishni boshqarish.</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">D</span>
+    <span>Attributga asoslangan foydalanishni boshqarish.</span>
+    
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="biror faoliyat turi bilan bog'liq harakatlar va majburiyatlar to'plami bu? rol. imtiyoz. daraja. imkoniyat.">
+    <div class="question-number">Savol 67 <span class="difficulty difficulty-2">O'rta</span></div>
+    <div class="question-text">Biror faoliyat turi bilan bog'liq harakatlar va majburiyatlar to'plami bu?</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>Rol.</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+<div class="option ">
+    <span class="option-letter">B</span>
+    <span>Imtiyoz.</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">C</span>
+    <span>Daraja.</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">D</span>
+    <span>Imkoniyat.</span>
+    
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="qoida, siyosat, qoida va siyosatni mujassamlashtirgan algoritmlar, majburiyatlar va maslahatlar kabi tushunchalar qaysi foydalanishni boshqarish usuliga aloqador. attributga asoslangan foydalanishni boshqarish. rolga asoslangan foydalanishni boshqarish. mandatli foydalanishni boshqarish. diskretsion foydalanishni boshqarish.">
+    <div class="question-number">Savol 68 <span class="difficulty difficulty-2">O'rta</span></div>
+    <div class="question-text">Qoida, siyosat, qoida va siyosatni mujassamlashtirgan algoritmlar, majburiyatlar va maslahatlar kabi tushunchalar qaysi foydalanishni boshqarish usuliga aloqador.</div>
+    <div class="options">
+
+<div class="option ">
+    <span class="option-letter">A</span>
+    <span>Attributga asoslangan foydalanishni boshqarish.</span>
+    
+</div>
+
+<div class="option correct">
+    <span class="option-letter">B</span>
+    <span>Rolga asoslangan foydalanishni boshqarish.</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+<div class="option ">
+    <span class="option-letter">C</span>
+    <span>Mandatli foydalanishni boshqarish.</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">D</span>
+    <span>Diskretsion foydalanishni boshqarish.</span>
+    
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="bell-lapadula modeli axborotni qaysi xususiyatini ta'minlashni maqsad qiladi? konfidensiallik. butunlik. foydalanuvchanlik. ishonchlilik.">
+    <div class="question-number">Savol 69 <span class="difficulty difficulty-2">O'rta</span></div>
+    <div class="question-text">Bell-Lapadula modeli axborotni qaysi xususiyatini ta'minlashni maqsad qiladi?</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>Konfidensiallik.</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+<div class="option ">
+    <span class="option-letter">B</span>
+    <span>Butunlik.</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">C</span>
+    <span>Foydalanuvchanlik.</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">D</span>
+    <span>Ishonchlilik.</span>
+    
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="biba modeli axborotni qaysi xususiyatini ta'minlashni maqsad qiladi? butunlik. konfidensiallik. foydalanuvchanlik. maxfiylik.">
+    <div class="question-number">Savol 70 <span class="difficulty difficulty-2">O'rta</span></div>
+    <div class="question-text">Biba modeli axborotni qaysi xususiyatini ta'minlashni maqsad qiladi?</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>Butunlik.</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+<div class="option ">
+    <span class="option-letter">B</span>
+    <span>Konfidensiallik.</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">C</span>
+    <span>Foydalanuvchanlik.</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">D</span>
+    <span>Maxfiylik.</span>
+    
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="qaysi turdagi shifrlash vositasida barcha kriptografik parametrlar kompyuterning ishtirokisiz generatsiya qilinadi? apparat. dasturiy. simmetrik. ochiq kalitli.">
+    <div class="question-number">Savol 71 <span class="difficulty difficulty-3">Qiyin</span></div>
+    <div class="question-text">Qaysi turdagi shifrlash vositasida barcha kriptografik parametrlar kompyuterning ishtirokisiz generatsiya qilinadi?</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>Apparat.</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+<div class="option ">
+    <span class="option-letter">B</span>
+    <span>Dasturiy.</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">C</span>
+    <span>Simmetrik.</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">D</span>
+    <span>Ochiq kalitli.</span>
+    
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="qaysi turdagi shifrlash vositasida shifrlash jarayonida boshqa dasturlar kabi kompyuter resursidan foydalanadi? dasturiy. apparat. simmetrik. ochiq kalitli.">
+    <div class="question-number">Savol 72 <span class="difficulty difficulty-3">Qiyin</span></div>
+    <div class="question-text">Qaysi turdagi shifrlash vositasida shifrlash jarayonida boshqa dasturlar kabi kompyuter resursidan foydalanadi?</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>Dasturiy.</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+<div class="option ">
+    <span class="option-letter">B</span>
+    <span>Apparat.</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">C</span>
+    <span>Simmetrik.</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">D</span>
+    <span>Ochiq kalitli.</span>
+    
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="yaratishda biror matematik muammoga asoslanuvchi shifrlash algoritmini ko'rsating? ochiq kalitli shifrlar. simmetrik shifrlar. blokli shifrlar. oqimli shifrlar.">
+    <div class="question-number">Savol 73 <span class="difficulty difficulty-3">Qiyin</span></div>
+    <div class="question-text">Yaratishda biror matematik muammoga asoslanuvchi shifrlash algoritmini ko'rsating?</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>Ochiq kalitli shifrlar.</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+<div class="option ">
+    <span class="option-letter">B</span>
+    <span>Simmetrik shifrlar.</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">C</span>
+    <span>Blokli shifrlar.</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">D</span>
+    <span>Oqimli shifrlar.</span>
+    
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="xesh funksiyalarda kolliziya hodisasi bu? ikki turli matnlarning xesh qiymatlarini bir xil bo'lishi. cheksiz uzunlikdagi axborotni xeshlay olishi. tezkorlikda xeshlash imkoniyati. turli matnlar uchun turli xesh qiymatlarni hosil bo'lishi.">
+    <div class="question-number">Savol 74 <span class="difficulty difficulty-3">Qiyin</span></div>
+    <div class="question-text">Xesh funksiyalarda kolliziya hodisasi bu?</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>Ikki turli matnlarning xesh qiymatlarini bir xil bo'lishi.</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+<div class="option ">
+    <span class="option-letter">B</span>
+    <span>Cheksiz uzunlikdagi axborotni xeshlay olishi.</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">C</span>
+    <span>Tezkorlikda xeshlash imkoniyati.</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">D</span>
+    <span>Turli matnlar uchun turli xesh qiymatlarni hosil bo'lishi.</span>
+    
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="kodlashtirish bu? mahfiy xabar mazmunini shifrlash, ya'ni ma'lumotlarni maxsus algoritm bo'yicha o'zgartirib, shifrlangan matnni yaratish yo'li bilan axborotga ruxsat etilmagan kirishga to'siq qo'yish usuliga aytiladi. axborotni bir tizimdan boshqa tizimga ma'lum bir belgilar yordamida belgilangan tartib bo'yicha o'tkazish jarayoniga aytiladi. axborotni qayta akslantirishning matematik usullarini izlaydi va tadqiq qiladi. matnni shifrlash va shifrini ochish uchun kerakli axborot.">
+    <div class="question-number">Savol 75 <span class="difficulty difficulty-3">Qiyin</span></div>
+    <div class="question-text">Kodlashtirish bu?</div>
+    <div class="options">
+
+<div class="option ">
+    <span class="option-letter">A</span>
+    <span>mahfiy xabar mazmunini shifrlash, ya'ni ma'lumotlarni maxsus algoritm bo'yicha o'zgartirib, shifrlangan matnni yaratish yo'li bilan axborotga ruxsat etilmagan kirishga to'siq qo'yish usuliga aytiladi.</span>
+    
+</div>
+
+<div class="option correct">
+    <span class="option-letter">B</span>
+    <span>axborotni bir tizimdan boshqa tizimga ma'lum bir belgilar yordamida belgilangan tartib bo'yicha o'tkazish jarayoniga aytiladi.</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+<div class="option ">
+    <span class="option-letter">C</span>
+    <span>axborotni qayta akslantirishning matematik usullarini izlaydi va tadqiq qiladi.</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">D</span>
+    <span>matnni shifrlash va shifrini ochish uchun kerakli axborot.</span>
+    
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="elektron raqamli imzo muolajalarini ko'rsating? imzoni shakllantirish va imkoni tekshirish. shifrlash va deshifrlash. imzoni xeshlash va xesh matnni deshifrlash. imzoni shakllantirish va xeshlash.">
+    <div class="question-number">Savol 76 <span class="difficulty difficulty-3">Qiyin</span></div>
+    <div class="question-text">Elektron raqamli imzo muolajalarini ko'rsating?</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>Imzoni shakllantirish va imkoni tekshirish.</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+<div class="option ">
+    <span class="option-letter">B</span>
+    <span>Shifrlash va deshifrlash.</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">C</span>
+    <span>Imzoni xeshlash va xesh matnni deshifrlash.</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">D</span>
+    <span>Imzoni shakllantirish va xeshlash.</span>
+    
+</div>
+
+</div></div>
+
+<div class="question-card" data-search=" yelka orqali qarash  hujumi qaysi turdagi autentifikatsiya usuliga qaratilgan. parolga asoslangan autentifikatsiya. tokenga asoslangan autentifikatsiya. biometrik autentifikatsiya. ko'z qorachig'iga asoslangan autentifikatsiya.">
+    <div class="question-number">Savol 77 <span class="difficulty difficulty-3">Qiyin</span></div>
+    <div class="question-text">"Yelka orqali qarash" hujumi qaysi turdagi autentifikatsiya usuliga qaratilgan.</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>Parolga asoslangan autentifikatsiya.</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+<div class="option ">
+    <span class="option-letter">B</span>
+    <span>Tokenga asoslangan autentifikatsiya.</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">C</span>
+    <span>Biometrik autentifikatsiya.</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">D</span>
+    <span>Ko'z qorachig'iga asoslangan autentifikatsiya.</span>
+    
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="sotsial injineriyaga asoslangan hujumlar qaysi turdagi autentifikatsiya usuliga qaratilgan. parolga asoslangan autentifikatsiya. tokenga asoslangan autentifikatsiya. biometrik autentifikatsiya. ko'z qorachig'iga asoslangan autentifikatsiya.">
+    <div class="question-number">Savol 78 <span class="difficulty difficulty-3">Qiyin</span></div>
+    <div class="question-text">Sotsial injineriyaga asoslangan hujumlar qaysi turdagi autentifikatsiya usuliga qaratilgan.</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>Parolga asoslangan autentifikatsiya.</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+<div class="option ">
+    <span class="option-letter">B</span>
+    <span>Tokenga asoslangan autentifikatsiya.</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">C</span>
+    <span>Biometrik autentifikatsiya.</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">D</span>
+    <span>Ko'z qorachig'iga asoslangan autentifikatsiya.</span>
+    
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="yo'qolgan holatda almashtirish qaysi turdagi autentifikatsiya usuli uchun eng arzon. parolga asoslangan autentifikatsiya. tokenga asoslangan autentifikatsiya. biometrik autentifikatsiya. ko'z qorachig'iga asoslangan autentifikatsiya.">
+    <div class="question-number">Savol 79 <span class="difficulty difficulty-3">Qiyin</span></div>
+    <div class="question-text">Yo'qolgan holatda almashtirish qaysi turdagi autentifikatsiya usuli uchun eng arzon.</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>Parolga asoslangan autentifikatsiya.</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+<div class="option ">
+    <span class="option-letter">B</span>
+    <span>Tokenga asoslangan autentifikatsiya.</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">C</span>
+    <span>Biometrik autentifikatsiya.</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">D</span>
+    <span>Ko'z qorachig'iga asoslangan autentifikatsiya.</span>
+    
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="qalbakilashtirish hujumi qaysi turdagi autentifikatsiya usuliga qaratilgan. biometrik autentifikatsiya. biror narsani bilishga asoslangan autentifikatsiya. biror narsaga egalik qilishga asoslangan autentifikatsiya. tokenga asoslangan autentifikatsiya.">
+    <div class="question-number">Savol 80 <span class="difficulty difficulty-3">Qiyin</span></div>
+    <div class="question-text">Qalbakilashtirish hujumi qaysi turdagi autentifikatsiya usuliga qaratilgan.</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>Biometrik autentifikatsiya.</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+<div class="option ">
+    <span class="option-letter">B</span>
+    <span>Biror narsani bilishga asoslangan autentifikatsiya.</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">C</span>
+    <span>Biror narsaga egalik qilishga asoslangan autentifikatsiya.</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">D</span>
+    <span>Tokenga asoslangan autentifikatsiya.</span>
+    
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="axborotni butunligini ta'minlash usullarini ko'rsating. xesh funksiyalar, mac. shifrlash usullari. assimetrik shifrlash usullari, crc tizimlari. shifrlash usullari, crc tizimlari.">
+    <div class="question-number">Savol 81 <span class="difficulty difficulty-3">Qiyin</span></div>
+    <div class="question-text">Axborotni butunligini ta'minlash usullarini ko'rsating.</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>Xesh funksiyalar, MAC.</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+<div class="option ">
+    <span class="option-letter">B</span>
+    <span>Shifrlash usullari.</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">C</span>
+    <span>Assimetrik shifrlash usullari, CRC tizimlari.</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">D</span>
+    <span>Shifrlash usullari, CRC tizimlari.</span>
+    
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="quyidagilardan qaysi biri to'liq kompyuter topologiyalarini ifodalamaydi. lan, gan, osi. yulduz, wan, tcp/ip. daraxt, ip, osi. shina, udp, ftp.">
+    <div class="question-number">Savol 82 <span class="difficulty difficulty-3">Qiyin</span></div>
+    <div class="question-text">Quyidagilardan qaysi biri to'liq kompyuter topologiyalarini ifodalamaydi.</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>LAN, GAN, OSI.</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+<div class="option ">
+    <span class="option-letter">B</span>
+    <span>Yulduz, WAN, TCP/IP.</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">C</span>
+    <span>Daraxt, IP, OSI.</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">D</span>
+    <span>Shina, UDP, FTP.</span>
+    
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="osi tarmoq modeli nechta sathdan iborat? 7 4 6 5">
+    <div class="question-number">Savol 83 <span class="difficulty difficulty-3">Qiyin</span></div>
+    <div class="question-text">OSI tarmoq modeli nechta sathdan iborat?</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>7</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+<div class="option ">
+    <span class="option-letter">B</span>
+    <span>4</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">C</span>
+    <span>6</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">D</span>
+    <span>5</span>
+    
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="tcp/ip tarmoq modeli nechta sathdan iborat? 4 7 6 5">
+    <div class="question-number">Savol 84 <span class="difficulty difficulty-3">Qiyin</span></div>
+    <div class="question-text">TCP/IP tarmoq modeli nechta sathdan iborat?</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>4</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+<div class="option ">
+    <span class="option-letter">B</span>
+    <span>7</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">C</span>
+    <span>6</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">D</span>
+    <span>5</span>
+    
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="hajmi bo'yicha eng kichik hisoblangan tarmoq turi bu - pan lan can man">
+    <div class="question-number">Savol 85 <span class="difficulty difficulty-3">Qiyin</span></div>
+    <div class="question-text">Hajmi bo'yicha eng kichik hisoblangan tarmoq turi bu -</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>PAN</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+<div class="option ">
+    <span class="option-letter">B</span>
+    <span>LAN</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">C</span>
+    <span>CAN</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">D</span>
+    <span>MAN</span>
+    
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="qayd etish tizimda nima deyiladi? ma'murlash tasdiqlash tekshirish yuqotish">
+    <div class="question-number">Savol 86 <span class="difficulty difficulty-3">Qiyin</span></div>
+    <div class="question-text">Qayd etish tizimda nima deyiladi?</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>Ma'murlash</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+<div class="option ">
+    <span class="option-letter">B</span>
+    <span>Tasdiqlash</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">C</span>
+    <span>Tekshirish</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">D</span>
+    <span>Yuqotish</span>
+    
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="ip manzilni domen nomlariga yoki aksincha almashtirishni amalga oshiruvchi xizmat bu- dns tcp/ip osi udp">
+    <div class="question-number">Savol 87 <span class="difficulty difficulty-3">Qiyin</span></div>
+    <div class="question-text">IP manzilni domen nomlariga yoki aksincha almashtirishni amalga oshiruvchi xizmat bu-</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>DNS</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+<div class="option ">
+    <span class="option-letter">B</span>
+    <span>TCP/IP</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">C</span>
+    <span>OSI</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">D</span>
+    <span>UDP</span>
+    
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="natijasi tashkilotning amallariga va funksional harakatlariga zarar keltiruvchi hodisalarning potensial paydo bo'lishi bu? tahdid. zaiflik. hujum. aktiv.">
+    <div class="question-number">Savol 88 <span class="difficulty difficulty-3">Qiyin</span></div>
+    <div class="question-text">Natijasi tashkilotning amallariga va funksional harakatlariga zarar keltiruvchi hodisalarning potensial paydo bo'lishi bu?</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>Tahdid.</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+<div class="option ">
+    <span class="option-letter">B</span>
+    <span>Zaiflik.</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">C</span>
+    <span>Hujum.</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">D</span>
+    <span>Aktiv.</span>
+    
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="zaiflik orqali at tizimi xavfsizligini buzish tomon amalga oshirilgan harakat bu? hujum. zaiflik. tahdid. zararli harakat.">
+    <div class="question-number">Savol 89 <span class="difficulty difficulty-3">Qiyin</span></div>
+    <div class="question-text">Zaiflik orqali AT tizimi xavfsizligini buzish tomon amalga oshirilgan harakat bu?</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>Hujum.</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+<div class="option ">
+    <span class="option-letter">B</span>
+    <span>Zaiflik.</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">C</span>
+    <span>Tahdid.</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">D</span>
+    <span>Zararli harakat.</span>
+    
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="quyidagilardan qaysi biri tarmoq xavfsizligi muammolariga sabab bo'lmaydi? routerlardan foydalanmaslik. qurilma yoki dasturiy vositani noto'g'ri sozlanish. tarmoqni xavfsiz bo'lmagan tarzda va zaif loyihalash. tug'ma texnologiya zaifligi.">
+    <div class="question-number">Savol 90 <span class="difficulty difficulty-3">Qiyin</span></div>
+    <div class="question-text">Quyidagilardan qaysi biri tarmoq xavfsizligi muammolariga sabab bo'lmaydi?</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>Routerlardan foydalanmaslik.</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+<div class="option ">
+    <span class="option-letter">B</span>
+    <span>Qurilma yoki dasturiy vositani noto'g'ri sozlanish.</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">C</span>
+    <span>Tarmoqni xavfsiz bo'lmagan tarzda va zaif loyihalash.</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">D</span>
+    <span>Tug'ma texnologiya zaifligi.</span>
+    
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="tarmoq xavfsizligini buzulishi biznes faoliyatga qanday ta'sir qiladi? biznes faoliyatning buzilishi, huquqiy javobgarlikka sababchi bo'ladi. axborotni o'g'irlanishi, tarmoq qurilmalarini fizik buzilishiga olib keladi. maxfiylikni yo'qolishi, tarmoq qurilmalarini fizik buzilishiga olib keladi. huquqiy javobgarlik, tarmoq qurilmalarini fizik buzilishiga olib keladi.">
+    <div class="question-number">Savol 91 <span class="difficulty difficulty-3">Qiyin</span></div>
+    <div class="question-text">Tarmoq xavfsizligini buzulishi biznes faoliyatga qanday ta'sir qiladi?</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>Biznes faoliyatning buzilishi, huquqiy javobgarlikka sababchi bo'ladi.</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+<div class="option ">
+    <span class="option-letter">B</span>
+    <span>Axborotni o'g'irlanishi, tarmoq qurilmalarini fizik buzilishiga olib keladi.</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">C</span>
+    <span>Maxfiylikni yo'qolishi, tarmoq qurilmalarini fizik buzilishiga olib keladi.</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">D</span>
+    <span>Huquqiy javobgarlik, tarmoq qurilmalarini fizik buzilishiga olib keladi.</span>
+    
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="razvedka hujumlari bu? asosiy hujumlarni oson amalga oshirish uchun tashkilot va tarmoq haqidagi axborotni to'plashni maqsad qiladi. turli texnologiyalardan foydalangan holda tarmoqqa kirishga harakat qiladi. foydalanuvchilarga va tashkilotlarda mavjud bo'lgan biror xizmatni cheklashga urinadi. tizimni fizik buzishni maqsad qiladi.">
+    <div class="question-number">Savol 92 <span class="difficulty difficulty-3">Qiyin</span></div>
+    <div class="question-text">Razvedka hujumlari bu?</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>Asosiy hujumlarni oson amalga oshirish uchun tashkilot va tarmoq haqidagi axborotni to'plashni maqsad qiladi.</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+<div class="option ">
+    <span class="option-letter">B</span>
+    <span>Turli texnologiyalardan foydalangan holda tarmoqqa kirishga harakat qiladi.</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">C</span>
+    <span>Foydalanuvchilarga va tashkilotlarda mavjud bo'lgan biror xizmatni cheklashga urinadi.</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">D</span>
+    <span>Tizimni fizik buzishni maqsad qiladi.</span>
+    
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="kirish hujumlari bu? turli texnologiyalardan foydalangan holda tarmoqqa kirishga harakat qiladi. asosiy hujumlarni oson amalga oshirish uchun tashkilot va tarmoq haqidagi axborotni to'plashni maqsad qiladi. foydalanuvchilarga va tashkilotlarda mavjud bo'lgan biror xizmatni cheklashga urinadi. tarmoq haqida axborotni to'plash hujumchilarga mavjud bo'lgan potensial zaiflikni aniqlashga harakat qiladi.">
+    <div class="question-number">Savol 93 <span class="difficulty difficulty-3">Qiyin</span></div>
+    <div class="question-text">Kirish hujumlari bu?</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>Turli texnologiyalardan foydalangan holda tarmoqqa kirishga harakat qiladi.</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+<div class="option ">
+    <span class="option-letter">B</span>
+    <span>Asosiy hujumlarni oson amalga oshirish uchun tashkilot va tarmoq haqidagi axborotni to'plashni maqsad qiladi.</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">C</span>
+    <span>Foydalanuvchilarga va tashkilotlarda mavjud bo'lgan biror xizmatni cheklashga urinadi.</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">D</span>
+    <span>Tarmoq haqida axborotni to'plash hujumchilarga mavjud bo'lgan potensial zaiflikni aniqlashga harakat qiladi.</span>
+    
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="xizmatdan vos kechishga qaratilgan hujumlar bu? foydalanuvchilarga va tashkilotlarda mavjud bo'lgan biror xizmatni cheklashga urinadi. turli texnologiyalardan foydalangan holda tarmoqqa kirishga harakat qiladi. asosiy hujumlarni oson amalga oshirish uchun tashkilot va tarmoq haqidagi axborotni to'plashni maqsad qiladi. tarmoq haqida axborotni to'plash hujumchilarga mavjud bo'lgan potensial zaiflikni aniqlashga harakat qiladi.">
+    <div class="question-number">Savol 94 <span class="difficulty difficulty-3">Qiyin</span></div>
+    <div class="question-text">Xizmatdan vos kechishga qaratilgan hujumlar bu?</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>Foydalanuvchilarga va tashkilotlarda mavjud bo'lgan biror xizmatni cheklashga urinadi.</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+<div class="option ">
+    <span class="option-letter">B</span>
+    <span>Turli texnologiyalardan foydalangan holda tarmoqqa kirishga harakat qiladi.</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">C</span>
+    <span>Asosiy hujumlarni oson amalga oshirish uchun tashkilot va tarmoq haqidagi axborotni to'plashni maqsad qiladi.</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">D</span>
+    <span>Tarmoq haqida axborotni to'plash hujumchilarga mavjud bo'lgan potensial zaiflikni aniqlashga harakat qiladi.</span>
+    
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="paketlarni snifferlash, portlarni skanerlash va ping buyrug'ini yuborish hujumlari qaysi hujumlar toifasiga kiradi? razvedka hujumlari. kirish hujumlari. dos hujumlari. zararli dasturlar yordamida amalga oshiriladigan hujumlar.">
+    <div class="question-number">Savol 95 <span class="difficulty difficulty-3">Qiyin</span></div>
+    <div class="question-text">Paketlarni snifferlash, portlarni skanerlash va Ping buyrug'ini yuborish hujumlari qaysi hujumlar toifasiga kiradi?</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>Razvedka hujumlari.</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+<div class="option ">
+    <span class="option-letter">B</span>
+    <span>Kirish hujumlari.</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">C</span>
+    <span>DOS hujumlari.</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">D</span>
+    <span>Zararli dasturlar yordamida amalga oshiriladigan hujumlar.</span>
+    
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="o'zini yaxshi va foydali dasturiy vosita sifatida ko'rsatuvchi zararli dastur turi bu? troyan otlari. adware. spyware. backdoors.">
+    <div class="question-number">Savol 96 <span class="difficulty difficulty-3">Qiyin</span></div>
+    <div class="question-text">O'zini yaxshi va foydali dasturiy vosita sifatida ko'rsatuvchi zararli dastur turi bu?</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>Troyan otlari.</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+<div class="option ">
+    <span class="option-letter">B</span>
+    <span>Adware.</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">C</span>
+    <span>Spyware.</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">D</span>
+    <span>Backdoors.</span>
+    
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="marketing maqsadida yoki reklamani namoyish qilish uchun foydalanuvchini ko'rish rejimini kuzutib boruvchi zararli dastur turi bu? adware. troyan otlari. spyware. backdoors.">
+    <div class="question-number">Savol 97 <span class="difficulty difficulty-3">Qiyin</span></div>
+    <div class="question-text">Marketing maqsadida yoki reklamani namoyish qilish uchun foydalanuvchini ko'rish rejimini kuzutib boruvchi zararli dastur turi bu?</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>Adware.</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+<div class="option ">
+    <span class="option-letter">B</span>
+    <span>Troyan otlari.</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">C</span>
+    <span>Spyware.</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">D</span>
+    <span>Backdoors.</span>
+    
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="himoya mexanizmini aylanib o'tib tizimga ruxsatsiz kirish imkonini beruvchi zararli dastur turi bu? backdoors. adware. troyan otlari. spyware.">
+    <div class="question-number">Savol 98 <span class="difficulty difficulty-3">Qiyin</span></div>
+    <div class="question-text">Himoya mexanizmini aylanib o'tib tizimga ruxsatsiz kirish imkonini beruvchi zararli dastur turi bu?</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>Backdoors.</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+<div class="option ">
+    <span class="option-letter">B</span>
+    <span>Adware.</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">C</span>
+    <span>Troyan otlari.</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">D</span>
+    <span>Spyware.</span>
+    
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="paket filterlari turidagi tarmoqlararo ekran vositasi osi modelining qaysi sathida ishlaydi? tarmoq sathida. transport sathida. ilova sathida. kanal sathida.">
+    <div class="question-number">Savol 99 <span class="difficulty difficulty-3">Qiyin</span></div>
+    <div class="question-text">Paket filterlari turidagi tarmoqlararo ekran vositasi OSI modelining qaysi sathida ishlaydi?</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>Tarmoq sathida.</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+<div class="option ">
+    <span class="option-letter">B</span>
+    <span>Transport sathida.</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">C</span>
+    <span>Ilova sathida.</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">D</span>
+    <span>Kanal sathida.</span>
+    
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="tashqi tarmoqdagi foydalanuvchilardan ichki tarmoq resurslarini himoyalash qaysi himoya vositasining vazifasi hisoblanadi. tarmoqlararo ekran. antivirus. virtual himoyalangan tarmoq. router.">
+    <div class="question-number">Savol 100 <span class="difficulty difficulty-3">Qiyin</span></div>
+    <div class="question-text">Tashqi tarmoqdagi foydalanuvchilardan ichki tarmoq resurslarini himoyalash qaysi himoya vositasining vazifasi hisoblanadi.</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>Tarmoqlararo ekran.</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+<div class="option ">
+    <span class="option-letter">B</span>
+    <span>Antivirus.</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">C</span>
+    <span>Virtual himoyalangan tarmoq.</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">D</span>
+    <span>Router.</span>
+    
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="ichki tarmoq foydalanuvchilarini tashqi tarmoqqa bo'lgan murojaatlarini chegaralash qaysi himoya vositasining vazifasi hisoblanadi. tarmoqlararo ekran. antivirus. virtual himoyalangan tarmoq. router.">
+    <div class="question-number">Savol 101 <span class="difficulty difficulty-3">Qiyin</span></div>
+    <div class="question-text">Ichki tarmoq foydalanuvchilarini tashqi tarmoqqa bo'lgan murojaatlarini chegaralash qaysi himoya vositasining vazifasi hisoblanadi.</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>Tarmoqlararo ekran.</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+<div class="option ">
+    <span class="option-letter">B</span>
+    <span>Antivirus.</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">C</span>
+    <span>Virtual himoyalangan tarmoq.</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">D</span>
+    <span>Router.</span>
+    
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="... - bu maxfiy xabarni soxta xabar ichiga berkitish orqali aloqani yashirish hisoblanadi. kriptografiya kriptoanaliz stenanografiya xesh funksiya">
+    <div class="question-number">Savol 102 <span class="difficulty difficulty-3">Qiyin</span></div>
+    <div class="question-text">... - bu maxfiy xabarni soxta xabar ichiga berkitish orqali aloqani yashirish hisoblanadi.</div>
+    <div class="options">
+
+<div class="option ">
+    <span class="option-letter">A</span>
+    <span>Kriptografiya</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">B</span>
+    <span>Kriptoanaliz</span>
+    
+</div>
+
+<div class="option correct">
+    <span class="option-letter">C</span>
+    <span>Stenanografiya</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+<div class="option ">
+    <span class="option-letter">D</span>
+    <span>Xesh funksiya</span>
+    
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="simmetrik kalitli kriptotizimlar bu? bir kalitli kriptotizimlar ko'p kalitli kriptotizimlar assimmetrik kriptotizimlar xesh funksiyalar">
+    <div class="question-number">Savol 103 <span class="difficulty difficulty-3">Qiyin</span></div>
+    <div class="question-text">Simmetrik kalitli kriptotizimlar bu?</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>Bir kalitli kriptotizimlar</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+<div class="option ">
+    <span class="option-letter">B</span>
+    <span>Ko'p kalitli kriptotizimlar</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">C</span>
+    <span>Assimmetrik kriptotizimlar</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">D</span>
+    <span>Xesh funksiyalar</span>
+    
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="ochiq kalitli kriptotizimlar bu-? ikki kalitli kriptotizimlar bir kalitli kriptotizimlar ko'p kalitli kriptotizimlar assimmetrik kriptotizimlar">
+    <div class="question-number">Savol 104 <span class="difficulty difficulty-3">Qiyin</span></div>
+    <div class="question-text">Ochiq kalitli kriptotizimlar bu-?</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>Ikki kalitli kriptotizimlar</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+<div class="option ">
+    <span class="option-letter">B</span>
+    <span>Bir kalitli kriptotizimlar</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">C</span>
+    <span>Ko'p kalitli kriptotizimlar</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">D</span>
+    <span>Assimmetrik kriptotizimlar</span>
+    
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="axborot saqlagich vositalaridan qayta foydalanish xususiyatini saqlab qolgan holda axborotni yo'q qilish usuli qaysi? bir necha marta takroran yozish va maxsus dasturlar yordamida saqlagichni tozalash magnitsizlantirish formatlash axborotni saqlagichdan o'chirish">
+    <div class="question-number">Savol 105 <span class="difficulty difficulty-3">Qiyin</span></div>
+    <div class="question-text">Axborot saqlagich vositalaridan qayta foydalanish xususiyatini saqlab qolgan holda axborotni yo'q qilish usuli qaysi?</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>Bir necha marta takroran yozish va maxsus dasturlar yordamida saqlagichni tozalash</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+<div class="option ">
+    <span class="option-letter">B</span>
+    <span>Magnitsizlantirish</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">C</span>
+    <span>Formatlash</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">D</span>
+    <span>Axborotni saqlagichdan o'chirish</span>
+    
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="elektron ma'lumotlarni yo'q qilishda maxsus qurilma ichida joylashtirilgan saqlagichning xususiyatlari o'zgartiriladigan usul bu ... magnitsizlantirish. shredirlash. yanchish. formatlash.">
+    <div class="question-number">Savol 106 <span class="difficulty difficulty-3">Qiyin</span></div>
+    <div class="question-text">Elektron ma'lumotlarni yo'q qilishda maxsus qurilma ichida joylashtirilgan saqlagichning xususiyatlari o'zgartiriladigan usul bu ...</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>magnitsizlantirish.</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+<div class="option ">
+    <span class="option-letter">B</span>
+    <span>shredirlash.</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">C</span>
+    <span>yanchish.</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">D</span>
+    <span>formatlash.</span>
+    
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="yo'q qilish usullari orasidan ekologik jihatdan ma'qullanmaydigan va maxsus joy talab qiladigan usul qaysi? yoqish maydalash ko'mish kimyoviy ishlov berish">
+    <div class="question-number">Savol 107 <span class="difficulty difficulty-3">Qiyin</span></div>
+    <div class="question-text">Yo'q qilish usullari orasidan ekologik jihatdan ma'qullanmaydigan va maxsus joy talab qiladigan usul qaysi?</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>Yoqish</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+<div class="option ">
+    <span class="option-letter">B</span>
+    <span>Maydalash</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">C</span>
+    <span>Ko'mish</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">D</span>
+    <span>Kimyoviy ishlov berish</span>
+    
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="kiberjinoyatchilik bu - ? kompyuter yoki boshqa qurilmalarga qarshi qilingan yoki kompyuter va boshqa qurilmalar orqali qilingan jinoiy faoliyat. kompyuterlar bilan bog'liq falsafiy soha bo'lib, foydalanuvchilarning xatti-harakatlari, kompyuterlar nimaga dasturlashtirilganligi va umuman insonlarga va jamiyatga qanday ta'sir ko'rsatishini o'rganadi. hisoblashga asoslangan bilim sohasi bo'lib, buzg'unchilar mavjud bo'lgan sharoitda amallarni kafolatlash uchun o'zida texnologiya, inson, axborot va jarayonni mujassamlashtirgan. tizimlarni, tarmoqlarni va dasturlarni raqamli hujumlardan himoyalash amaliyoti.">
+    <div class="question-number">Savol 108 <span class="difficulty difficulty-3">Qiyin</span></div>
+    <div class="question-text">Kiberjinoyatchilik bu - ?</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>Kompyuter yoki boshqa qurilmalarga qarshi qilingan yoki kompyuter va boshqa qurilmalar orqali qilingan jinoiy faoliyat.</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+<div class="option ">
+    <span class="option-letter">B</span>
+    <span>Kompyuterlar bilan bog'liq falsafiy soha bo'lib, foydalanuvchilarning xatti-harakatlari, kompyuterlar nimaga dasturlashtirilganligi va umuman insonlarga va jamiyatga qanday ta'sir ko'rsatishini o'rganadi.</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">C</span>
+    <span>Hisoblashga asoslangan bilim sohasi bo'lib, buzg'unchilar mavjud bo'lgan sharoitda amallarni kafolatlash uchun o'zida texnologiya, inson, axborot va jarayonni mujassamlashtirgan.</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">D</span>
+    <span>Tizimlarni, tarmoqlarni va dasturlarni raqamli hujumlardan himoyalash amaliyoti.</span>
+    
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="kiberetika bu - ? kompyuterlar bilan bog'liq falsafiy soha bo'lib, foydalanuvchilarning xatti-harakatlari, kompyuterlar nimaga dasturlashtirilganligi va umuman insonlarga va jamiyatga qanday ta'sir ko'rsatishini o'rganadi. kompyuter yoki boshqa qurilmalarga qarshi qilingan yoki kompyuter va boshqa qurilmalar orqali qilingan jinoiy faoliyat. hisoblashga asoslangan bilim sohasi bo'lib, buzg'unchilar mavjud bo'lgan sharoitda amallarni kafolatlash uchun o'zida texnologiya, inson, axborot va jarayonni mujassamlashtirgan. tizimlarni, tarmoqlarni va dasturlarni raqamli hujumlardan himoyalash amaliyoti.">
+    <div class="question-number">Savol 109 <span class="difficulty difficulty-3">Qiyin</span></div>
+    <div class="question-text">Kiberetika bu - ?</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>Kompyuterlar bilan bog'liq falsafiy soha bo'lib, foydalanuvchilarning xatti-harakatlari, kompyuterlar nimaga dasturlashtirilganligi va umuman insonlarga va jamiyatga qanday ta'sir ko'rsatishini o'rganadi.</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+<div class="option ">
+    <span class="option-letter">B</span>
+    <span>Kompyuter yoki boshqa qurilmalarga qarshi qilingan yoki kompyuter va boshqa qurilmalar orqali qilingan jinoiy faoliyat.</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">C</span>
+    <span>Hisoblashga asoslangan bilim sohasi bo'lib, buzg'unchilar mavjud bo'lgan sharoitda amallarni kafolatlash uchun o'zida texnologiya, inson, axborot va jarayonni mujassamlashtirgan.</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">D</span>
+    <span>Tizimlarni, tarmoqlarni va dasturlarni raqamli hujumlardan himoyalash amaliyoti.</span>
+    
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="shaxsiy simsiz tarmoqlar qo'llanish sohasini belgilang tashqi qurilmalar kabellarining o'rnida binolar va korxonalar va internet orasida belgilangan simsiz bog'lanish butun dunyo bo'yicha internetdan foydalanishda simli tarmoqlarni mobil kengaytirish">
+    <div class="question-number">Savol 110 <span class="difficulty difficulty-3">Qiyin</span></div>
+    <div class="question-text">Shaxsiy simsiz tarmoqlar qo'llanish sohasini belgilang</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>Tashqi qurilmalar kabellarining o'rnida</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+<div class="option ">
+    <span class="option-letter">B</span>
+    <span>Binolar va korxonalar va internet orasida belgilangan simsiz bog'lanish</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">C</span>
+    <span>Butun dunyo bo'yicha internetdan foydalanishda</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">D</span>
+    <span>Simli tarmoqlarni mobil kengaytirish</span>
+    
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="vpnning texnik yechim arxitekturasiga ko'ra turlari keltirilgan qatorni aniqlang? korporativ tarmoq ichidagi vpn; masofadan foydalaniluvchi vpn; korporativ tarmoqlararo vpn kanal sathidagi vpn; tarmoq sathidagi vpn; seans sathidagi vpn marshuritizator ko'rinishidagi vpn; tramoqlararo ekran ko'rinishidagi vpn dasturiy ko'rinishdagi vpn; maxsus shifrlash protsessoriga ega apparat vosita ko'rinishidagi vpn">
+    <div class="question-number">Savol 111 <span class="difficulty difficulty-3">Qiyin</span></div>
+    <div class="question-text">VPNning texnik yechim arxitekturasiga ko'ra turlari keltirilgan qatorni aniqlang?</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>Korporativ tarmoq ichidagi VPN; masofadan foydalaniluvchi VPN; korporativ tarmoqlararo VPN</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+<div class="option ">
+    <span class="option-letter">B</span>
+    <span>Kanal sathidagi VPN; tarmoq sathidagi VPN; seans sathidagi VPN</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">C</span>
+    <span>Marshuritizator ko'rinishidagi VPN; tramoqlararo ekran ko'rinishidagi VPN</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">D</span>
+    <span>Dasturiy ko'rinishdagi VPN; maxsus shifrlash protsessoriga ega apparat vosita ko'rinishidagi VPN</span>
+    
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="axborotning konfidensialligi va butunligini ta'minlash uchun ikki uzel orasida himoyalangan tunelni quruvchi himoya vositasi bu? virtual private network firewall antivirus ids">
+    <div class="question-number">Savol 112 <span class="difficulty difficulty-3">Qiyin</span></div>
+    <div class="question-text">Axborotning konfidensialligi va butunligini ta'minlash uchun ikki uzel orasida himoyalangan tunelni quruvchi himoya vositasi bu?</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>Virtual Private Network</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+<div class="option ">
+    <span class="option-letter">B</span>
+    <span>Firewall</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">C</span>
+    <span>Antivirus</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">D</span>
+    <span>IDS</span>
+    
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="qanday tahdidlar passiv hisoblanadi? amalga oshishida axborot strukturasi va mazmunida hech narsani o'zgartirmaydigan tahdidlar hech qachon amalga oshirilmaydigan tahdidlar axborot xavfsizligini buzmaydigan tahdidlar texnik vositalar bilan bog'liq bo'lgan tahdidlar">
+    <div class="question-number">Savol 113 <span class="difficulty difficulty-3">Qiyin</span></div>
+    <div class="question-text">Qanday tahdidlar passiv hisoblanadi?</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>Amalga oshishida axborot strukturasi va mazmunida hech narsani o'zgartirmaydigan tahdidlar</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+<div class="option ">
+    <span class="option-letter">B</span>
+    <span>Hech qachon amalga oshirilmaydigan tahdidlar</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">C</span>
+    <span>Axborot xavfsizligini buzmaydigan tahdidlar</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">D</span>
+    <span>Texnik vositalar bilan bog'liq bo'lgan tahdidlar</span>
+    
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="quyidagi qaysi hujum turi razvedka hujumlari turiga kirmaydi? ddos paketlarni snifferlash portlarni skanerlash ping buyrug'ini yuborish">
+    <div class="question-number">Savol 114 <span class="difficulty difficulty-3">Qiyin</span></div>
+    <div class="question-text">Quyidagi qaysi hujum turi razvedka hujumlari turiga kirmaydi?</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>Ddos</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+<div class="option ">
+    <span class="option-letter">B</span>
+    <span>Paketlarni snifferlash</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">C</span>
+    <span>Portlarni skanerlash</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">D</span>
+    <span>Ping buyrug'ini yuborish</span>
+    
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="trafik orqali axborotni to'plashga harakat qilish razvedka hujumlarining qaysi turida amalga oshiriladi? passiv dns izi lug'atga asoslangan aktiv">
+    <div class="question-number">Savol 115 <span class="difficulty difficulty-3">Qiyin</span></div>
+    <div class="question-text">Trafik orqali axborotni to'plashga harakat qilish razvedka hujumlarining qaysi turida amalga oshiriladi?</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>Passiv</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+<div class="option ">
+    <span class="option-letter">B</span>
+    <span>DNS izi</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">C</span>
+    <span>Lug'atga asoslangan</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">D</span>
+    <span>Aktiv</span>
+    
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="portlarni va operatsion tizimni skanerlash razvedka hujumlarining qaysi turida amalga oshiriladi? aktiv passiv dns izi lug'atga asoslangan">
+    <div class="question-number">Savol 116 <span class="difficulty difficulty-3">Qiyin</span></div>
+    <div class="question-text">Portlarni va operatsion tizimni skanerlash razvedka hujumlarining qaysi turida amalga oshiriladi?</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>Aktiv</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+<div class="option ">
+    <span class="option-letter">B</span>
+    <span>Passiv</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">C</span>
+    <span>DNS izi</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">D</span>
+    <span>Lug'atga asoslangan</span>
+    
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="paketlarni snifferlash, portlarni skanerlash, ping buyrug'ini yuborish qanday hujum turiga misol bo'ladi? razvedka hujumlari xizmatdan voz kechishga undash hujumlari zararli hujumlar kirish hujumlari">
+    <div class="question-number">Savol 117 <span class="difficulty difficulty-3">Qiyin</span></div>
+    <div class="question-text">Paketlarni snifferlash, portlarni skanerlash, ping buyrug'ini yuborish qanday hujum turiga misol bo'ladi?</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>Razvedka hujumlari</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+<div class="option ">
+    <span class="option-letter">B</span>
+    <span>Xizmatdan voz kechishga undash hujumlari</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">C</span>
+    <span>Zararli hujumlar</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">D</span>
+    <span>Kirish hujumlari</span>
+    
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="dns serverlari tarmoqda qanday vazifani amalga oshiradi? xost nomlari va internet nomlarini ip manzillarga o'zgartirish va teskarisini amalga oshiradi ichki tarmoqqa ulanishga harakat qiluvchi boshqa tarmoq uchun kiruvchi nuqta vazifasini bajaradi tashqi tarmoqqa ulanishga harakat qiluvchi ichki tarmoq uchun chiqish nuqtasi vazifasini bajaradi internet orqali ma'lumotlarni almashinuvchi turli ilovalar uchun tarmoq ulanishlarini sozlash funksiyasini amalga oshiradi">
+    <div class="question-number">Savol 118 <span class="difficulty difficulty-3">Qiyin</span></div>
+    <div class="question-text">DNS serverlari tarmoqda qanday vazifani amalga oshiradi?</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>Xost nomlari va internet nomlarini IP manzillarga o'zgartirish va teskarisini amalga oshiradi</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+<div class="option ">
+    <span class="option-letter">B</span>
+    <span>Ichki tarmoqqa ulanishga harakat qiluvchi boshqa tarmoq uchun kiruvchi nuqta vazifasini bajaradi</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">C</span>
+    <span>Tashqi tarmoqqa ulanishga harakat qiluvchi ichki tarmoq uchun chiqish nuqtasi vazifasini bajaradi</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">D</span>
+    <span>Internet orqali ma'lumotlarni almashinuvchi turli ilovalar uchun tarmoq ulanishlarini sozlash funksiyasini amalga oshiradi</span>
+    
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="markaziy xab yoki tugun orqali tarmoqni markazlashgan holda boshqarish qaysi tarmoq topologiyasida amalga oshiriladi? yulduz shina xalqa mesh">
+    <div class="question-number">Savol 119 <span class="difficulty difficulty-3">Qiyin</span></div>
+    <div class="question-text">Markaziy xab yoki tugun orqali tarmoqni markazlashgan holda boshqarish qaysi tarmoq topologiyasida amalga oshiriladi?</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>Yulduz</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+<div class="option ">
+    <span class="option-letter">B</span>
+    <span>Shina</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">C</span>
+    <span>Xalqa</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">D</span>
+    <span>Mesh</span>
+    
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="quyidagilardan qaysilari ananaviy tarmoq turi hisoblanadi? wan, man, lan osi, tcp/ip udp, tcp/ip, ftp halqa, yulduz, shina, daraxt">
+    <div class="question-number">Savol 120 <span class="difficulty difficulty-3">Qiyin</span></div>
+    <div class="question-text">Quyidagilardan qaysilari ananaviy tarmoq turi hisoblanadi?</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>WAN, MAN, LAN</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+<div class="option ">
+    <span class="option-letter">B</span>
+    <span>OSI, TCP/IP</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">C</span>
+    <span>UDP, TCP/IP, FTP</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">D</span>
+    <span>Halqa, yulduz, shina, daraxt</span>
+    
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="quyidagilardan qaysilari tarmoq topologiyalari hisoblanadi? halqa, yulduz, shina, daraxt udp, tcp/ip, ftp osi, tcp/ip smtp, http, udp">
+    <div class="question-number">Savol 121 <span class="difficulty difficulty-3">Qiyin</span></div>
+    <div class="question-text">Quyidagilardan qaysilari tarmoq topologiyalari hisoblanadi?</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>Halqa, yulduz, shina, daraxt</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+<div class="option ">
+    <span class="option-letter">B</span>
+    <span>UDP, TCP/IP, FTP</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">C</span>
+    <span>OSI, TCP/IP</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">D</span>
+    <span>SMTP, HTTP, UDP</span>
+    
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="yong'inga qarshi tizimlarni aktiv chora turiga quyidagilardan qaysilari kiradi? yong'inni aniqlash va bartaraf etish tizimi minimal darajada yonuvchan materiallardan foydalanish yetarlicha miqdorda qo'shimcha chiqish yo'llarini mavjudligi yong'inga aloqador tizimlarni to'g'ri madadlanganligi">
+    <div class="question-number">Savol 122 <span class="difficulty difficulty-3">Qiyin</span></div>
+    <div class="question-text">Yong'inga qarshi tizimlarni aktiv chora turiga quyidagilardan qaysilari kiradi?</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>Yong'inni aniqlash va bartaraf etish tizimi</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+<div class="option ">
+    <span class="option-letter">B</span>
+    <span>Minimal darajada yonuvchan materiallardan foydalanish</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">C</span>
+    <span>Yetarlicha miqdorda qo'shimcha chiqish yo'llarini mavjudligi</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">D</span>
+    <span>Yong'inga aloqador tizimlarni to'g'ri madadlanganligi</span>
+    
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="yong'inga qarshi kurashishning aktiv usuli to'g'ri ko'rsatilgan javobni toping? tutunni aniqlovchilar, alangani aniqlovchilar va issiqlikni aniqlovchilar binoga istiqomat qiluvchilarni yong'in sodir bo'lganda qilinishi zarur bo'lgan ishlar bilan tanishtirish minimal darajada yonuvchan materiallardan foydalanish, qo'shimcha etaj va xonalar qurish yetarli sondagi qo'shimcha chiqish yo'llarining mavjudligi">
+    <div class="question-number">Savol 123 <span class="difficulty difficulty-3">Qiyin</span></div>
+    <div class="question-text">Yong'inga qarshi kurashishning aktiv usuli to'g'ri ko'rsatilgan javobni toping?</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>Tutunni aniqlovchilar, alangani aniqlovchilar va issiqlikni aniqlovchilar</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+<div class="option ">
+    <span class="option-letter">B</span>
+    <span>Binoga istiqomat qiluvchilarni yong'in sodir bo'lganda qilinishi zarur bo'lgan ishlar bilan tanishtirish</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">C</span>
+    <span>Minimal darajada yonuvchan materiallardan foydalanish, qo'shimcha etaj va xonalar qurish</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">D</span>
+    <span>Yetarli sondagi qo'shimcha chiqish yo'llarining mavjudligi</span>
+    
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="yong'inga qarshi kurashishning passiv usuliga kiruvchi choralarni to'g'ri ko'rsatilgan javobni toping? minimal darajada yonuvchan materiallardan foydalanish, qo'shimcha etaj va xonalar qurish tutun va alangani aniqlovchilar o't o'chirgich, suv purkash tizimlari tutun va alangani aniqlovchilar va suv purkash tizimlari">
+    <div class="question-number">Savol 124 <span class="difficulty difficulty-3">Qiyin</span></div>
+    <div class="question-text">Yong'inga qarshi kurashishning passiv usuliga kiruvchi choralarni to'g'ri ko'rsatilgan javobni toping?</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>Minimal darajada yonuvchan materiallardan foydalanish, qo'shimcha etaj va xonalar qurish</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+<div class="option ">
+    <span class="option-letter">B</span>
+    <span>Tutun va alangani aniqlovchilar</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">C</span>
+    <span>O't o'chirgich, suv purkash tizimlari</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">D</span>
+    <span>Tutun va alangani aniqlovchilar va suv purkash tizimlari</span>
+    
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="fizik himoyani buzilishiga olib keluvchi tahdidlar yuzaga kelish shakliga ko'ra qanday guruhlarga bo'linadi? tabiy va sun'iy ichki va tashqi aktiv va passiv bir faktorlik va ko'p faktorli">
+    <div class="question-number">Savol 125 <span class="difficulty difficulty-3">Qiyin</span></div>
+    <div class="question-text">Fizik himoyani buzilishiga olib keluvchi tahdidlar yuzaga kelish shakliga ko'ra qanday guruhlarga bo'linadi?</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>Tabiy va sun'iy</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+<div class="option ">
+    <span class="option-letter">B</span>
+    <span>Ichki va tashqi</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">C</span>
+    <span>Aktiv va passiv</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">D</span>
+    <span>Bir faktorlik va ko'p faktorli</span>
+    
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="quyidagilarnnig qaysi biri tabiiy tahdidlarga misol bo'la oladi? toshqinlar, yong'in, zilzila bosqinchilik, terrorizm, o'g'irlik o'g'irlik, toshqinlar, zilzila terorizim, toshqinlar, zilzila">
+    <div class="question-number">Savol 126 <span class="difficulty difficulty-3">Qiyin</span></div>
+    <div class="question-text">Quyidagilarnnig qaysi biri tabiiy tahdidlarga misol bo'la oladi?</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>Toshqinlar, yong'in, zilzila</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+<div class="option ">
+    <span class="option-letter">B</span>
+    <span>Bosqinchilik, terrorizm, o'g'irlik</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">C</span>
+    <span>O'g'irlik, toshqinlar, zilzila</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">D</span>
+    <span>Terorizim, toshqinlar, zilzila</span>
+    
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="quyidagilarnnig qaysi biri sun'iy tahdidlarga misol bo'la oladi? bosqinchilik, terrorizm, o'g'irlik toshqinlar, zilzila, toshqinlar o'g'irlik, toshqinlar, zilzila terorizim, toshqinlar, zilzila">
+    <div class="question-number">Savol 127 <span class="difficulty difficulty-3">Qiyin</span></div>
+    <div class="question-text">Quyidagilarnnig qaysi biri sun'iy tahdidlarga misol bo'la oladi?</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>Bosqinchilik, terrorizm, o'g'irlik</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+<div class="option ">
+    <span class="option-letter">B</span>
+    <span>Toshqinlar, zilzila, toshqinlar</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">C</span>
+    <span>O'g'irlik, toshqinlar, zilzila</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">D</span>
+    <span>Terorizim, toshqinlar, zilzila</span>
+    
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="kolliziya hodisasi deb nimaga aytiladi? ikki xil matn uchun bir xil xesh qiymat chiqishi ikki xil matn uchun ikki xil xesh qiymat chiqishi bir xil matn uchun bir xil xesh qiymat chiqishi bir xil matn uchun ikki xil xesh qiymat chiqishi">
+    <div class="question-number">Savol 128 <span class="difficulty difficulty-3">Qiyin</span></div>
+    <div class="question-text">Kolliziya hodisasi deb nimaga aytiladi?</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>ikki xil matn uchun bir xil xesh qiymat chiqishi</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+<div class="option ">
+    <span class="option-letter">B</span>
+    <span>ikki xil matn uchun ikki xil xesh qiymat chiqishi</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">C</span>
+    <span>bir xil matn uchun bir xil xesh qiymat chiqishi</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">D</span>
+    <span>bir xil matn uchun ikki xil xesh qiymat chiqishi</span>
+    
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="gsm tarmog'ida foydanalaniluvchi shifrlash algoritmi nomini ko'rsating? a5/1 des aes rc4">
+    <div class="question-number">Savol 129 <span class="difficulty difficulty-3">Qiyin</span></div>
+    <div class="question-text">GSM tarmog'ida foydanalaniluvchi shifrlash algoritmi nomini ko'rsating?</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>A5/1</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+<div class="option ">
+    <span class="option-letter">B</span>
+    <span>DES</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">C</span>
+    <span>AES</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">D</span>
+    <span>RC4</span>
+    
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="o'zbekistonda kriptografiya sohasida faoliyat yurituvchi tashkilot nomini ko'rsating?  unicon.uz  duk  o'zstandart  agentligi davlat soliq qo'mitasi kadastr agentligi">
+    <div class="question-number">Savol 130 <span class="difficulty difficulty-3">Qiyin</span></div>
+    <div class="question-text">O'zbekistonda kriptografiya sohasida faoliyat yurituvchi tashkilot nomini ko'rsating?</div>
+    <div class="options">
+
+<div class="option ">
+    <span class="option-letter">A</span>
+    <span>"UNICON.UZ" DUK</span>
+    
+</div>
+
+<div class="option correct">
+    <span class="option-letter">B</span>
+    <span>"O'zstandart" agentligi</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+<div class="option ">
+    <span class="option-letter">C</span>
+    <span>Davlat Soliq Qo'mitasi</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">D</span>
+    <span>Kadastr agentligi</span>
+    
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="rc4 shifrlash algoritmi simmetrik turga mansub bo'lsa, unda nechta kalitdan foydalaniladi? 1 2 3 4">
+    <div class="question-number">Savol 131 <span class="difficulty difficulty-3">Qiyin</span></div>
+    <div class="question-text">RC4 shifrlash algoritmi simmetrik turga mansub bo'lsa, unda nechta kalitdan foydalaniladi?</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>1</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+<div class="option ">
+    <span class="option-letter">B</span>
+    <span>2</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">C</span>
+    <span>3</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">D</span>
+    <span>4</span>
+    
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="a5/1 shifrlash algoritmi simmetrik turga mansub bo'lsa, unda nechta kalitdan foydalaniladi? 1 2 3 4">
+    <div class="question-number">Savol 132 <span class="difficulty difficulty-3">Qiyin</span></div>
+    <div class="question-text">A5/1 shifrlash algoritmi simmetrik turga mansub bo'lsa, unda nechta kalitdan foydalaniladi?</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>1</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+<div class="option ">
+    <span class="option-letter">B</span>
+    <span>2</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">C</span>
+    <span>3</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">D</span>
+    <span>4</span>
+    
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="aes shifrlash algoritmi simmetrik turga mansub bo'lsa, unda nechta kalitdan foydalaniladi? 1 2 3 4">
+    <div class="question-number">Savol 133 <span class="difficulty difficulty-3">Qiyin</span></div>
+    <div class="question-text">AES shifrlash algoritmi simmetrik turga mansub bo'lsa, unda nechta kalitdan foydalaniladi?</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>1</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+<div class="option ">
+    <span class="option-letter">B</span>
+    <span>2</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">C</span>
+    <span>3</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">D</span>
+    <span>4</span>
+    
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="des shifrlash algoritmi simmetrik turga mansub bo'lsa, unda nechta kalitdan foydalaniladi? 1 2 3 4">
+    <div class="question-number">Savol 134 <span class="difficulty difficulty-3">Qiyin</span></div>
+    <div class="question-text">DES shifrlash algoritmi simmetrik turga mansub bo'lsa, unda nechta kalitdan foydalaniladi?</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>1</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+<div class="option ">
+    <span class="option-letter">B</span>
+    <span>2</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">C</span>
+    <span>3</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">D</span>
+    <span>4</span>
+    
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="a5/1 oqimli shifrlash algoritmida maxfiy kalit necha registrga bo'linadi? 3 4 5 6">
+    <div class="question-number">Savol 135 <span class="difficulty difficulty-3">Qiyin</span></div>
+    <div class="question-text">A5/1 oqimli shifrlash algoritmida maxfiy kalit necha registrga bo'linadi?</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>3</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+<div class="option ">
+    <span class="option-letter">B</span>
+    <span>4</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">C</span>
+    <span>5</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">D</span>
+    <span>6</span>
+    
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="faqat simmetrik blokli shifrlarga xos bo'lgan atamani aniqlang? blok uzunligi kalit uzunligi ochiq kalit kodlash jadvali">
+    <div class="question-number">Savol 136 <span class="difficulty difficulty-3">Qiyin</span></div>
+    <div class="question-text">Faqat simmetrik blokli shifrlarga xos bo'lgan atamani aniqlang?</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>blok uzunligi</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+<div class="option ">
+    <span class="option-letter">B</span>
+    <span>kalit uzunligi</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">C</span>
+    <span>ochiq kalit</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">D</span>
+    <span>kodlash jadvali</span>
+    
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="a5/1 shifri qaysi turga mansub? oqimli shifrlar blokli shifrlar ochiq kalitli shifrlar assimetrik shifrlar">
+    <div class="question-number">Savol 137 <span class="difficulty difficulty-3">Qiyin</span></div>
+    <div class="question-text">A5/1 shifri qaysi turga mansub?</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>oqimli shifrlar</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+<div class="option ">
+    <span class="option-letter">B</span>
+    <span>blokli shifrlar</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">C</span>
+    <span>ochiq kalitli shifrlar</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">D</span>
+    <span>assimetrik shifrlar</span>
+    
+</div>
+
+</div></div>
+
+<div class="question-card" data-search=".... shifrlar blokli va oqimli turlarga ajratiladi simmetrik ochiq kalitli assimetrik klassik">
+    <div class="question-number">Savol 138 <span class="difficulty difficulty-3">Qiyin</span></div>
+    <div class="question-text">.... shifrlar blokli va oqimli turlarga ajratiladi</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>simmetrik</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+<div class="option ">
+    <span class="option-letter">B</span>
+    <span>ochiq kalitli</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">C</span>
+    <span>assimetrik</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">D</span>
+    <span>klassik</span>
+    
+</div>
+
+</div></div>
+
+<div class="question-card" data-search=".......kriptotizimlarda ma'lumotni shifrlashda va deshifrlashda yagona kalitdan foydalaniladi. simmetrik assimmetrik affin xesh funksiya">
+    <div class="question-number">Savol 139 <span class="difficulty difficulty-3">Qiyin</span></div>
+    <div class="question-text">.......kriptotizimlarda ma'lumotni shifrlashda va deshifrlashda yagona kalitdan foydalaniladi.</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>Simmetrik</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+<div class="option ">
+    <span class="option-letter">B</span>
+    <span>Assimmetrik</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">C</span>
+    <span>Affin</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">D</span>
+    <span>Xesh funksiya</span>
+    
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="rsa ochiq kalitli shifrlash algoritmi mualliflari ........... bo'lgan uchta olim sharafiga qo'yilgan. rivest, shamir, adleman">
+    <div class="question-number">Savol 140 <span class="difficulty difficulty-3">Qiyin</span></div>
+    <div class="question-text">RSA ochiq kalitli shifrlash algoritmi mualliflari ........... bo'lgan uchta olim sharafiga qo'yilgan.</div>
+    <div class="options">
+
+<div class="option ">
+    <span class="option-letter">A</span>
+    <span>Rivest, Shamir, Adleman</span>
+    
+</div>
+
+</div></div>
+
+<div class="question-card" data-search=".......... odatda ikkinchi faktor sifatida foydalaniladi. smartkarta one time password (otp) token kalit">
+    <div class="question-number">Savol 141 <span class="difficulty difficulty-3">Qiyin</span></div>
+    <div class="question-text">.......... odatda ikkinchi faktor sifatida foydalaniladi.</div>
+    <div class="options">
+
+<div class="option ">
+    <span class="option-letter">A</span>
+    <span>Smartkarta</span>
+    
+</div>
+
+<div class="option correct">
+    <span class="option-letter">B</span>
+    <span>One time password (OTP)</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+<div class="option ">
+    <span class="option-letter">C</span>
+    <span>Token</span>
+    
+</div>
+
+<div class="option ">
+    <span class="option-letter">D</span>
+    <span>Kalit</span>
+    
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="rbac (role-based access control) bu, rolga asoslangan foydalanishni boshqarish usuli">
+    <div class="question-number">Savol 142 <span class="difficulty difficulty-3">Qiyin</span></div>
+    <div class="question-text">RBAC (Role-based access control) bu,</div>
+    <div class="options">
+
+<div class="option ">
+    <span class="option-letter">A</span>
+    <span>Rolga asoslangan foydalanishni boshqarish usuli</span>
+    
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="kanal sath vazifasi: nuqta-nuqta ulanish, ishonchlilik va oqimni nazoratlash">
+    <div class="question-number">Savol 143 <span class="difficulty difficulty-3">Qiyin</span></div>
+    <div class="question-text">Kanal sath vazifasi:</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>Nuqta-nuqta ulanish, ishonchlilik va oqimni nazoratlash</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="assimetrik kriptotizimlarda necha kalitdan foydalaniladi? 2 ta">
+    <div class="question-number">Savol 144 <span class="difficulty difficulty-3">Qiyin</span></div>
+    <div class="question-text">Assimetrik kriptotizimlarda necha kalitdan foydalaniladi?</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>2 ta</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="simmetrik kriptotizimlarda necha kalitdan foydalaniladi? 1 ta">
+    <div class="question-number">Savol 145 <span class="difficulty difficulty-3">Qiyin</span></div>
+    <div class="question-text">Simmetrik kriptotizimlarda necha kalitdan foydalaniladi?</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>1 ta</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="kriptotizimlar kalitlar soni bo'yicha qanday turga bo'linadi? simmetrik va assimetrik turlarga">
+    <div class="question-number">Savol 146 <span class="difficulty difficulty-3">Qiyin</span></div>
+    <div class="question-text">Kriptotizimlar kalitlar soni bo'yicha qanday turga bo'linadi?</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>simmetrik va assimetrik turlarga</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="kriptologiya qanday yo'nalishlarga bo'linadi? kriptografiya va kriptotahlil">
+    <div class="question-number">Savol 147 <span class="difficulty difficulty-3">Qiyin</span></div>
+    <div class="question-text">Kriptologiya qanday yo'nalishlarga bo'linadi?</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>kriptografiya va kriptotahlil</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="qaysi chora tadbirlar virusdan zararlanish holatini kamaytiradi? barcha javoblar to'g'ri">
+    <div class="question-number">Savol 148 <span class="difficulty difficulty-3">Qiyin</span></div>
+    <div class="question-text">Qaysi chora tadbirlar virusdan zararlanish holatini kamaytiradi?</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>Barcha javoblar to'g'ri</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="antivirus dasturiy vositalari zararli dasturlarga qarshi to'liq himoyani ta'minlay olmasligining asosiy sababini ko'rsating? paydo bo'layotgan zararli dasturiy vositalar sonining ko'pligi.">
+    <div class="question-number">Savol 149 <span class="difficulty difficulty-3">Qiyin</span></div>
+    <div class="question-text">Antivirus dasturiy vositalari zararli dasturlarga qarshi to'liq himoyani ta'minlay olmasligining asosiy sababini ko'rsating?</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>Paydo bo'layotgan zararli dasturiy vositalar sonining ko'pligi.</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="... umumiy tarmoqni ichki va tashqi qismlarga ajratib himoyalash imkonini beradi. tarmoqlararo ekran">
+    <div class="question-number">Savol 150 <span class="difficulty difficulty-3">Qiyin</span></div>
+    <div class="question-text">... umumiy tarmoqni ichki va tashqi qismlarga ajratib himoyalash imkonini beradi.</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>Tarmoqlararo ekran</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="tarmoq sath vazifasi: yo'lni aniqlash va mantiqiy manzillash">
+    <div class="question-number">Savol 151 <span class="difficulty difficulty-3">Qiyin</span></div>
+    <div class="question-text">Tarmoq sath vazifasi:</div>
+    <div class="options">
+
+<div class="option ">
+    <span class="option-letter">A</span>
+    <span>Yo'lni aniqlash va mantiqiy manzillash</span>
+    
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="..... hujumida hujumchi o'rnatilgan aloqaga suqilib kiradi va aloqani bo'ladi. o'rtada turgan odam.">
+    <div class="question-number">Savol 152 <span class="difficulty difficulty-3">Qiyin</span></div>
+    <div class="question-text">..... hujumida hujumchi o'rnatilgan aloqaga suqilib kiradi va aloqani bo'ladi.</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>O'rtada turgan odam.</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="agar ob'ektning xavfsizlik darajasi sub'ektning xavfsizlik darajasidan kichik yoki teng bo'lsa, u holda o'qish uchun ruxsat beriladi. ushbu qoida qaysi foydalanishni boshqarish usuliga tegishli. mac">
+    <div class="question-number">Savol 153 <span class="difficulty difficulty-3">Qiyin</span></div>
+    <div class="question-text">Agar ob'ektning xavfsizlik darajasi sub'ektning xavfsizlik darajasidan kichik yoki teng bo'lsa, u holda O'qish uchun ruxsat beriladi. Ushbu qoida qaysi foydalanishni boshqarish usuliga tegishli.</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>MAC</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="gsm tarmog'ida ovozli so'zlashuvlarni shifrlash algoritmi bu? a5/1">
+    <div class="question-number">Savol 154 <span class="difficulty difficulty-3">Qiyin</span></div>
+    <div class="question-text">GSM tarmog'ida ovozli so'zlashuvlarni shifrlash algoritmi bu?</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>A5/1</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="ilova sathi vazifasi: ma'lumotni taqdim etish, shifrlash va deshifrlash, mashinaga mos tilga o'girish va teskarisi">
+    <div class="question-number">Savol 155 <span class="difficulty difficulty-3">Qiyin</span></div>
+    <div class="question-text">Ilova sathi vazifasi:</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>Ma'lumotni taqdim etish, shifrlash va deshifrlash, mashinaga mos tilga o'girish va teskarisi</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="tarmoqqa qaratilgan tahdidlar odatda ikki turga ajratiladi: tabiiy va sun'iy">
+    <div class="question-number">Savol 156 <span class="difficulty difficulty-3">Qiyin</span></div>
+    <div class="question-text">Tarmoqqa qaratilgan tahdidlar odatda ikki turga ajratiladi:</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>Tabiiy va sun'iy</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="jumlani to'ldiring. agar axborotning o'g'irlanishi moddiy va ma'naviy boyliklarning yo'qotilishiga olib kelsa. jinoyat sifatida baholanadi.">
+    <div class="question-number">Savol 157 <span class="difficulty difficulty-3">Qiyin</span></div>
+    <div class="question-text">Jumlani to'ldiring. Agar axborotning o'g'irlanishi moddiy va ma'naviy boyliklarning yo'qotilishiga olib kelsa.</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>jinoyat sifatida baholanadi.</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="jumlani to'ldiring. simli va simsiz tarmoqlar orasidagi asosiy farq ... tarmoq chetki nuqtalari orasidagi mutlaqo nazoratlamaydigan xudud mavjudigi.">
+    <div class="question-number">Savol 158 <span class="difficulty difficulty-3">Qiyin</span></div>
+    <div class="question-text">Jumlani to'ldiring. Simli va simsiz tarmoqlar orasidagi asosiy farq ...</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>tarmoq chetki nuqtalari orasidagi mutlaqo nazoratlamaydigan xudud mavjudigi.</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="jumlani to'ldiring. simmetrik shifrlash algoritmlari ochiq ma'lumotdan foydalanish tartibiga ko'ra ... blokli va oqimli turlarga bo'linadi.">
+    <div class="question-number">Savol 159 <span class="difficulty difficulty-3">Qiyin</span></div>
+    <div class="question-text">Jumlani to'ldiring. Simmetrik shifrlash algoritmlari ochiq ma'lumotdan foydalanish tartibiga ko'ra ...</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>blokli va oqimli turlarga bo'linadi.</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="jumlani to'ldiring. tarmoqlararo ekranning vazifasi ... ishonchli va ishonchsiz tarmoqlar orasida ma'lumotlarga kirishni boshqarish.">
+    <div class="question-number">Savol 160 <span class="difficulty difficulty-3">Qiyin</span></div>
+    <div class="question-text">Jumlani to'ldiring. Tarmoqlararo ekranning vazifasi ...</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>ishonchli va ishonchsiz tarmoqlar orasida ma'lumotlarga kirishni boshqarish.</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="faktorlash muammosi asosida yaratilgan assimetrik shifrlash usuli? rsa">
+    <div class="question-number">Savol 161 <span class="difficulty difficulty-3">Qiyin</span></div>
+    <div class="question-text">Faktorlash muammosi asosida yaratilgan assimetrik shifrlash usuli?</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>RSA</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="eng zaif simsiz tarmoq protokolini ko'rsating? wep">
+    <div class="question-number">Savol 162 <span class="difficulty difficulty-3">Qiyin</span></div>
+    <div class="question-text">Eng zaif simsiz tarmoq protokolini ko'rsating?</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>WEP</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="axborotni shifrlashdan maqsadi nima? maxfiy xabar mazmunini yashirish.">
+    <div class="question-number">Savol 163 <span class="difficulty difficulty-3">Qiyin</span></div>
+    <div class="question-text">Axborotni shifrlashdan maqsadi nima?</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>Maxfiy xabar mazmunini yashirish.</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="9 soni bilan o'zaro tub bo'lgan sonlarni ko'rsating? 9 dan tashqari barcha sonlar">
+    <div class="question-number">Savol 164 <span class="difficulty difficulty-3">Qiyin</span></div>
+    <div class="question-text">9 soni bilan o'zaro tub bo'lgan sonlarni ko'rsating?</div>
+    <div class="options">
+
+<div class="option ">
+    <span class="option-letter">A</span>
+    <span>9 dan tashqari barcha sonlar</span>
+    
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="12 soni bilan o'zaro tub bo'lgan sonlarni ko'rsating? 11, 13">
+    <div class="question-number">Savol 165 <span class="difficulty difficulty-3">Qiyin</span></div>
+    <div class="question-text">12 soni bilan o'zaro tub bo'lgan sonlarni ko'rsating?</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>11, 13</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="tashqi tahdidlar odatda ikki turga ajratiladi: tabiiy va sun'iy">
+    <div class="question-number">Savol 166 <span class="difficulty difficulty-3">Qiyin</span></div>
+    <div class="question-text">Tashqi tahdidlar odatda ikki turga ajratiladi:</div>
+    <div class="options">
+
+<div class="option ">
+    <span class="option-letter">A</span>
+    <span>Tabiiy va sun'iy</span>
+    
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="jumlani to'ldiring. autentifikatsiya tizimlari asoslanishiga ko'ra ... turga bo'linadi. 3">
+    <div class="question-number">Savol 167 <span class="difficulty difficulty-3">Qiyin</span></div>
+    <div class="question-text">Jumlani to'ldiring. Autentifikatsiya tizimlari asoslanishiga ko'ra ... turga bo'linadi.</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>3</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="... umumiy tarmoqni ichki va tashqi qismlarga ajratib himoyalash imkonini beradi. tarmoqlararo ekran">
+    <div class="question-number">Savol 168 <span class="difficulty difficulty-3">Qiyin</span></div>
+    <div class="question-text">... umumiy tarmoqni ichki va tashqi qismlarga ajratib himoyalash imkonini beradi.</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>Tarmoqlararo ekran</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="antivirus dasturiy vositalari zararli dasturlarga qarshi to'liq himoyani ta'minlay olmasligining asosiy sababini ko'rsating? paydo bo'layotgan zararli dasturiy vositalar sonining ko'pligi.">
+    <div class="question-number">Savol 169 <span class="difficulty difficulty-3">Qiyin</span></div>
+    <div class="question-text">Antivirus dasturiy vositalari zararli dasturlarga qarshi to'liq himoyani ta'minlay olmasligining asosiy sababini ko'rsating?</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>Paydo bo'layotgan zararli dasturiy vositalar sonining ko'pligi.</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="qaysi chora tadbirlar virusdan zararlanish holatini kamaytiradi? barcha javoblar to'g'ri">
+    <div class="question-number">Savol 170 <span class="difficulty difficulty-3">Qiyin</span></div>
+    <div class="question-text">Qaysi chora tadbirlar virusdan zararlanish holatini kamaytiradi?</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>Barcha javoblar to'g'ri</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="virus aniq bo'lganda va xususiyatlari aniq ajratilgan holatda eng katta samaradorlikka ega zararli dasturni aniqlash usulini ko'rsating? signaturaga asoslangan usul">
+    <div class="question-number">Savol 171 <span class="difficulty difficulty-3">Qiyin</span></div>
+    <div class="question-text">Virus aniq bo'lganda va xususiyatlari aniq ajratilgan holatda eng katta samaradorlikka ega zararli dasturni aniqlash usulini ko'rsating?</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>Signaturaga asoslangan usul</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="signatura (antiviruslarga aloqador bo'lgan) bu-? fayldan topilgan bitlar qatori.">
+    <div class="question-number">Savol 172 <span class="difficulty difficulty-3">Qiyin</span></div>
+    <div class="question-text">Signatura (antiviruslarga aloqador bo'lgan) bu-?</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>Fayldan topilgan bitlar qatori.</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="zararli dasturiy vositalarga qarshi foydalaniluvchi dasturiy vosita bu? antivirus">
+    <div class="question-number">Savol 173 <span class="difficulty difficulty-3">Qiyin</span></div>
+    <div class="question-text">Zararli dasturiy vositalarga qarshi foydalaniluvchi dasturiy vosita bu?</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>Antivirus</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="kompyuter viruslarini tarqalish usullarini ko'rsating? ma'lumot saqlovchilari, internetdan yuklab olish va elektron pochta orqali.">
+    <div class="question-number">Savol 174 <span class="difficulty difficulty-3">Qiyin</span></div>
+    <div class="question-text">Kompyuter viruslarini tarqalish usullarini ko'rsating?</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>Ma'lumot saqlovchilari, Internetdan yuklab olish va elektron pochta orqali.</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="qurbon kompyuteridagi ma'lumotni shifrlab, uni deshifrlash uchun to'lovni amalga oshirishni talab qiluvchi zararli dastur bu-? ransomware.">
+    <div class="question-number">Savol 175 <span class="difficulty difficulty-3">Qiyin</span></div>
+    <div class="question-text">Qurbon kompyuteridagi ma'lumotni shifrlab, uni deshifrlash uchun to'lovni amalga oshirishni talab qiluvchi zararli dastur bu-?</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>Ransomware.</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="internet tarmog'idagi obro'sizlantirilgan kompyuterlar bu-? botnet.">
+    <div class="question-number">Savol 176 <span class="difficulty difficulty-3">Qiyin</span></div>
+    <div class="question-text">Internet tarmog'idagi obro'sizlantirilgan kompyuterlar bu-?</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>Botnet.</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="biror mantiqiy shartni tekshiruvchi trigger va foydali yuklamadan iborat zararli dastur turi bu-? mantiqiy bombalar.">
+    <div class="question-number">Savol 177 <span class="difficulty difficulty-3">Qiyin</span></div>
+    <div class="question-text">Biror mantiqiy shartni tekshiruvchi trigger va foydali yuklamadan iborat zararli dastur turi bu-?</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>Mantiqiy bombalar.</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="buzg'unchiga xavfsizlik tizimini aylanib o'tib tizimga kirish imkonini beruvchi zararli dastur turi bu-? backdoors.">
+    <div class="question-number">Savol 178 <span class="difficulty difficulty-3">Qiyin</span></div>
+    <div class="question-text">Buzg'unchiga xavfsizlik tizimini aylanib o'tib tizimga kirish imkonini beruvchi zararli dastur turi bu-?</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>Backdoors.</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="ma'lumotni to'liq qayta tiklash qachon samarali amalga oshiriladi? saqlagichda ma'lumot qayta yozilmagan bo'lsa.">
+    <div class="question-number">Savol 179 <span class="difficulty difficulty-3">Qiyin</span></div>
+    <div class="question-text">Ma'lumotni to'liq qayta tiklash qachon samarali amalga oshiriladi?</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>Saqlagichda ma'lumot qayta yozilmagan bo'lsa.</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="ma'lumotni zaxira nusxalash nima uchun potensial tahdidlarni paydo bo'lish ehtimolini oshiradi. tahdidchi uchun nishon ko'payadi.">
+    <div class="question-number">Savol 180 <span class="difficulty difficulty-3">Qiyin</span></div>
+    <div class="question-text">Ma'lumotni zaxira nusxalash nima uchun potensial tahdidlarni paydo bo'lish ehtimolini oshiradi.</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>Tahdidchi uchun nishon ko'payadi.</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="qaysi xususiyatlar raid texnologiyasiga xos emas? shaxsiy kompyuterda foydalanish mumkin.">
+    <div class="question-number">Savol 181 <span class="difficulty difficulty-3">Qiyin</span></div>
+    <div class="question-text">Qaysi xususiyatlar RAID texnologiyasiga xos emas?</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>Shaxsiy kompyuterda foydalanish mumkin.</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="qaysi zaxira nusxalash vositasi oddiy kompyuterlarda foydalanish uchun qo'shimcha apparat va dasturiy vositani talab qiladi? lentali">
+    <div class="question-number">Savol 182 <span class="difficulty difficulty-3">Qiyin</span></div>
+    <div class="question-text">Qaysi zaxira nusxalash vositasi oddiy kompyuterlarda foydalanish uchun qo'shimcha apparat va dasturiy vositani talab qiladi?</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>Lentali</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="ma'lumotlarni zaxira nusxalash strategiyasi nimadan boshlanadi? zarur axborotni tanlashdan.">
+    <div class="question-number">Savol 183 <span class="difficulty difficulty-3">Qiyin</span></div>
+    <div class="question-text">Ma'lumotlarni zaxira nusxalash strategiyasi nimadan boshlanadi?</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>Zarur axborotni tanlashdan.</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="jumlani to'ldiring. .... - muhim bo'lgan axborot nusxalash yoki saqlash jarayoni bo'lib, bu ma'lumot yo'qolgan vaqtda qayta tiklash imkoniyatini beradi. ma'lumotlarni zaxira nusxalash">
+    <div class="question-number">Savol 184 <span class="difficulty difficulty-3">Qiyin</span></div>
+    <div class="question-text">Jumlani to'ldiring. .... - muhim bo'lgan axborot nusxalash yoki saqlash jarayoni bo'lib, bu ma'lumot yo'qolgan vaqtda qayta tiklash imkoniyatini beradi.</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>Ma'lumotlarni zaxira nusxalash</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="paket filteri turidagi tarmoqlararo ekran vositasi nima asosida tekshirishni amalga oshiradi? tarmoq sathi parametrlari asosida.">
+    <div class="question-number">Savol 185 <span class="difficulty difficulty-3">Qiyin</span></div>
+    <div class="question-text">Paket filteri turidagi tarmoqlararo ekran vositasi nima asosida tekshirishni amalga oshiradi?</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>Tarmoq sathi parametrlari asosida.</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="jumlani to'ldiring. ... texnologiyasi lokal simsiz tarmoqlarga tegishli. wi-fi">
+    <div class="question-number">Savol 186 <span class="difficulty difficulty-3">Qiyin</span></div>
+    <div class="question-text">Jumlani to'ldiring. ... texnologiyasi lokal simsiz tarmoqlarga tegishli.</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>WI-FI</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="jumlani to'ldiring. kriptografik himoya axborotning ... xususiyatini ta'minlamaydi. foydalanuvchanlik">
+    <div class="question-number">Savol 187 <span class="difficulty difficulty-3">Qiyin</span></div>
+    <div class="question-text">Jumlani to'ldiring. Kriptografik himoya axborotning ... xususiyatini ta'minlamaydi.</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>Foydalanuvchanlik</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="jumlani to'ldiring. parol kalitdan .... farq qiladi. tasodifiylik darajasi bilan">
+    <div class="question-number">Savol 188 <span class="difficulty difficulty-3">Qiyin</span></div>
+    <div class="question-text">Jumlani to'ldiring. Parol kalitdan .... farq qiladi.</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>tasodifiylik darajasi bilan</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="razvedka hujumlarining turlari? aktiv va passiv">
+    <div class="question-number">Savol 189 <span class="difficulty difficulty-3">Qiyin</span></div>
+    <div class="question-text">Razvedka hujumlarining turlari?</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>Aktiv va passiv</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="axborotni foydalanuvchanligini buzishga qaratilgan tahdidlar bu? ddos tahdidlar.">
+    <div class="question-number">Savol 190 <span class="difficulty difficulty-3">Qiyin</span></div>
+    <div class="question-text">Axborotni foydalanuvchanligini buzishga qaratilgan tahdidlar bu?</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>DDOS tahdidlar.</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="tasodifiy tahdidlarni ko'rsating? texnik vositalarning buzilishi va ishlamasligi.">
+    <div class="question-number">Savol 191 <span class="difficulty difficulty-3">Qiyin</span></div>
+    <div class="question-text">Tasodifiy tahdidlarni ko'rsating?</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>Texnik vositalarning buzilishi va ishlamasligi.</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="xodimlarga faqat ruxsat etilgan saytlardan foydalanishga imkon beruvchi himoya vositasi bu? tarmoqlararo ekran.">
+    <div class="question-number">Savol 192 <span class="difficulty difficulty-3">Qiyin</span></div>
+    <div class="question-text">Xodimlarga faqat ruxsat etilgan saytlardan foydalanishga imkon beruvchi himoya vositasi bu?</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>Tarmoqlararo ekran.</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="legal qanday foydalanuvchi? qonuniy">
+    <div class="question-number">Savol 193 <span class="difficulty difficulty-3">Qiyin</span></div>
+    <div class="question-text">Legal qanday foydalanuvchi?</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>Qonuniy</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="ma'murlash qanday jarayon? foydalanuvchining tarmoqdagi harakatini, shu jumladan, uning resurslardan foydalanishga urinishini qayd etish.">
+    <div class="question-number">Savol 194 <span class="difficulty difficulty-3">Qiyin</span></div>
+    <div class="question-text">Ma'murlash qanday jarayon?</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>Foydalanuvchining tarmoqdagi harakatini, shu jumladan, uning resurslardan foydalanishga urinishini qayd etish.</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="avtorezatsiya qanday jarayon? subektga tizimda ma'lum vakolat va resurslarni berish">
+    <div class="question-number">Savol 195 <span class="difficulty difficulty-3">Qiyin</span></div>
+    <div class="question-text">Avtorezatsiya qanday jarayon?</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>Subektga tizimda ma'lum vakolat va resurslarni berish</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="identifikatsiya qanday jarayon? foydalanuvchini uning identifikatori (nomi) bo'yicha aniqlash jarayoni">
+    <div class="question-number">Savol 196 <span class="difficulty difficulty-3">Qiyin</span></div>
+    <div class="question-text">Identifikatsiya qanday jarayon?</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>Foydalanuvchini uning identifikatori (nomi) bo'yicha aniqlash jarayoni</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="dinamik parol nima? bir martalik parol">
+    <div class="question-number">Savol 197 <span class="difficulty difficulty-3">Qiyin</span></div>
+    <div class="question-text">Dinamik parol nima?</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>Bir martalik parol</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="kriptografiya tarixining 4 ta asosiy bosqichi? dastlabki, formal, ilmiy, kompyuter">
+    <div class="question-number">Savol 198 <span class="difficulty difficulty-3">Qiyin</span></div>
+    <div class="question-text">Kriptografiya tarixining 4 ta asosiy bosqichi?</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>Dastlabki, formal, ilmiy, kompyuter</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="troyan dasturlar odatda nima orqali tarqaladi. internet">
+    <div class="question-number">Savol 199 <span class="difficulty difficulty-3">Qiyin</span></div>
+    <div class="question-text">Troyan dasturlar odatda nima orqali tarqaladi.</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>Internet</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+</div></div>
+
+<div class="question-card" data-search="ruxsatsiz kirishni aniqlash tizimi qisqartirilgan nomini aniqlang ? ids">
+    <div class="question-number">Savol 200 <span class="difficulty difficulty-3">Qiyin</span></div>
+    <div class="question-text">Ruxsatsiz kirishni aniqlash tizimi qisqartirilgan nomini aniqlang ?</div>
+    <div class="options">
+
+<div class="option correct">
+    <span class="option-letter">A</span>
+    <span>IDS</span>
+    <span class="correct-badge">✓ TO'G'RI</span>
+</div>
+
+</div></div>
+
+</div>
+<div class="no-results" id="noResults">❌ Qidiruv bo'yicha hech qanday natija topilmadi</div>
+</div>
+<button class="toggle-btn" id="toggleBtn" onclick="toggleAnswers()">👁️ Javoblarni Yashirish</button>
+<script>
+let answersVisible = true;
+
+function toggleAnswers() {
+    answersVisible = !answersVisible;
+    const options = document.querySelectorAll('.option');
+    const btn = document.getElementById('toggleBtn');
+
+    options.forEach(function(opt) {
+        if (opt.classList.contains('correct')) {
+            if (answersVisible) {
+                opt.style.opacity = '1';
+                opt.style.border = '2px solid #00ff88';
+                opt.style.background = 'linear-gradient(135deg, rgba(0,255,136,0.15), rgba(0,200,100,0.1))';
+                opt.style.color = '#00ff88';
+            } else {
+                opt.style.opacity = '0.7';
+                opt.style.border = '1px solid rgba(255,255,255,0.08)';
+                opt.style.background = 'rgba(255,255,255,0.03)';
+                opt.style.color = '#a8b2d1';
+            }
+        }
+    });
+
+    const badges = document.querySelectorAll('.correct-badge');
+    badges.forEach(function(badge) {
+        badge.style.display = answersVisible ? 'inline-block' : 'none';
+    });
+
+    var label1 = [74,97,118,111,98,108,97,114,110,105,32,89,97,115,104,105,114,105,115,104].map(function(c){return String.fromCharCode(c);}).join('');
+    var label2 = [74,97,118,111,98,108,97,114,110,105,32,75,111,39,114,115,97,116,105,115,104].map(function(c){return String.fromCharCode(c);}).join('');
+    btn.textContent = answersVisible ? label1 : label2;
+}
+
+// FIXED Search functionality
+document.addEventListener('DOMContentLoaded', function() {
+    const searchInput = document.getElementById('searchInput');
+    const noResults = document.getElementById('noResults');
+    const showCount = document.getElementById('showCount');
+    const allCards = document.querySelectorAll('.question-card');
+
+    function doSearch() {
+        const query = searchInput.value.toLowerCase().trim();
+        let visibleCount = 0;
+
+        allCards.forEach(function(card) {
+            const searchData = (card.getAttribute('data-search') || '').toLowerCase();
+            const match = query === '' || searchData.indexOf(query) !== -1;
+
+            if (match) {
+                card.classList.remove('hidden');
+                card.style.display = 'block';
+                visibleCount++;
+            } else {
+                card.classList.add('hidden');
+                card.style.display = 'none';
+            }
+        });
+
+        showCount.textContent = visibleCount;
+        noResults.style.display = visibleCount === 0 ? 'block' : 'none';
+    }
+
+    searchInput.addEventListener('input', doSearch);
+    searchInput.addEventListener('keyup', doSearch);
+    searchInput.addEventListener('paste', function() { setTimeout(doSearch, 0); });
+
+    doSearch();
+    console.log('Search ready: ' + allCards.length + ' questions loaded');
+});
+</script>
+</body>
+</html>
